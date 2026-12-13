@@ -1,0 +1,151 @@
+Company Name,Company ID,Careers URL,Domain,Discovery Status,Jobs Discovered,Jobs Persisted,Source/ATS Detected,Final Discovery URL,Error / Reason
+Novartis Healthcare Pvt. Ltd.,comp_f41432c4a6de,https://www.novartis.com/careers,novartis.com,SCANNED_SUCCESS,10,10,unknown,https://www.novartis.com/careers,
+OpenTeQ Technologies,comp_46933d22ba39,https://www.opentext.com/who-we-are/office-locations/asia-pacific-locations/careers,opentext.com,FAILED,0,0,unknown,https://www.opentext.com/who-we-are/office-locations/asia-pacific-locations/careers,HTTP Error 444
+Thomson Reuters,comp_cb571403f03f,https://www.thomsonreuters.com/careers,thomsonreuters.com,SCANNED_SUCCESS,3,3,unknown,https://www.thomsonreuters.com/careers,
+Bank of America,comp_2cbb9e58bf3b,https://careers.bankofamerica.com,bankofamerica.com,SCANNED_SUCCESS,2,2,unknown,https://careers.bankofamerica.com,
+Amazon Development Center,comp_467a4ec002b9,https://www.amazon.jobs/en/locations/hyderabad-india,amazon.jobs,SCANNED_SUCCESS,1,1,unknown,https://www.amazon.jobs/en/locations/hyderabad-india,
+Convergys,comp_778d09f77bd0,http://www.convergys-canada.com/company/locations/careers,convergys-canada.com,FAILED,0,0,unknown,http://www.convergys-canada.com/company/locations/careers,Connection Timeout or Network Error
+Meta,comp_ea3bd73e2b50,https://www.metaaihyd.com/careers,metaaihyd.com,FAILED,0,0,unknown,https://www.metaaihyd.com/careers,URL Error: [Errno 11001] getaddrinfo failed
+Servcorp,comp_efc487081f93,https://www.servcorp.co.in/en/locations/hyderabad/mindspace-complex/careers,servcorp.co.in,FAILED,0,0,unknown,https://www.servcorp.co.in/en/locations/hyderabad/mindspace-complex/careers,URL Error: [Errno 11001] getaddrinfo failed
+Ness Technologies,comp_0ea0629e4714,https://www.ness.com/en-in/Company/Pages/Contact-Us.aspx/careers,ness.com,UNSUPPORTED,0,0,unknown,https://www.ness.com/en-in/Company/Pages/Contact-Us.aspx/careers,HTTP 403 Security/Auth Required
+Computer Sciences Corporation India Pvt.Ldt,comp_abeaa6eaa1ec,http://www.csc.com/in/ds/11515/14542-locations/careers,csc.com,FAILED,0,0,unknown,http://www.csc.com/in/ds/11515/14542-locations/careers,Connection Timeout or Network Error
+BA Continuum India Pvt Ltd,comp_39f79917e046,https://careers.bankofamerica.com/continuum/locations/careers,careers.bankofamerica.com,FAILED,0,0,unknown,https://careers.bankofamerica.com/continuum/locations/careers,Connection Timeout or Network Error
+Colruyt IT Consultancy India Pvt. Ltd.,comp_7058bb8db174,http://www.colruyt.in/careers,colruyt.in,NO_PUBLIC_JOBS,0,0,unknown,http://www.colruyt.in/careers,
+ams Semiconductors India Pvt. Ltd.,comp_e9b756c7b970,https://ams.com/eng/careers,ams.com,NO_PUBLIC_JOBS,0,0,unknown,https://ams.com/eng/careers,
+La McLean India Pvt. Ltd.,comp_6e86cacd8a01,http://www.mclean.in/careers,mclean.in,UNSUPPORTED,0,0,unknown,http://www.mclean.in/careers,HTTP 403 Security/Auth Required
+Realpage,comp_27ee715bb5f6,https://www.realpage.com/careers,realpage.com,SCANNED_SUCCESS,3,3,unknown,https://www.realpage.com/careers,
+iTech Manage,comp_73fa414a10a3,https://www.itechmanage.com/careers,itechmanage.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.itechmanage.com/careers,
+InventBird Pvt Ltd,comp_2b2dc34eefa6,https://www.inventbird.com/careers,inventbird.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.inventbird.com/careers,
+Finbot Pvt Ltd,comp_661ed675bcfb,https://www.finbot.com,finbot.com,FAILED,0,0,unknown,https://www.finbot.com,Connection Timed Out
+Bajaj Housing Finance Ltd,comp_7d18c2352fdb,https://www.bajajhousingfinance.in,bajajhousingfinance.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.bajajhousingfinance.in,
+Delta Technologies & Management Pvt Ltd,comp_77e02b2d3af0,https://www.deltamanagement.com,deltamanagement.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.deltamanagement.com,
+UNIFY,comp_91e776f8a587,https://www.unifytech.com/careers,unifytech.com,FAILED,0,0,unknown,https://www.unifytech.com/careers,Connection Timeout or Network Error
+Kapston,comp_e1e9f61302f5,https://www.kapston.in/careers,kapston.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.kapston.in/careers,
+Karvy,comp_5c6a494feb20,https://www.karvy.com/careers,karvy.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.karvy.com/careers,
+Gvr infra technologies,comp_809e204d7912,https://careers.gvrinfra.com,gvrinfra.com,NO_PUBLIC_JOBS,0,0,unknown,https://careers.gvrinfra.com,
+Qualcomm India Pvt Ltd,comp_2f888799bb5f,https://www.qualcomm.com/careers,qualcomm.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.qualcomm.com/careers,
+Salesforce India R&D,comp_ae4657068676,https://www.salesforce.com/careers,salesforce.com,SCANNED_SUCCESS,9,9,unknown,https://www.salesforce.com/careers,
+ServiceNow Software India,comp_2e1b744867c0,https://www.servicenow.com/careers,servicenow.com,FAILED,0,0,unknown,https://www.servicenow.com/careers,The read operation timed out
+Oracle India Development Center,comp_28cc20e68933,https://www.oracle.com/careers,oracle.com,SCANNED_SUCCESS,9,9,unknown,https://www.oracle.com/careers,
+Microsoft India Development Center (MSIDC),comp_5395d83a1b49,https://www.microsoft.com/careers,microsoft.com,FAILED,0,0,unknown,https://www.microsoft.com/careers,The read operation timed out
+Cyient Limited,comp_2dc3fc5ea3a9,https://www.cyient.com/careers,cyient.com,SCANNED_SUCCESS,1,1,unknown,https://www.cyient.com/careers,
+T-Hub Innovation Center,comp_d9d88594b9ec,https://t-hub.co/careers,t-hub.co,NO_PUBLIC_JOBS,0,0,unknown,https://t-hub.co/careers,
+Infosys Limited,comp_11ae440bbf7c,https://www.infosys.com/careers/,infosys.com,UNSUPPORTED,0,0,unknown,https://www.infosys.com/careers/,HTTP 403 Security/Auth Required
+Tata Consultancy Services (TCS Synergy Park),comp_ff402a48a232,https://www.tcs.com/careers,tcs.com,UNSUPPORTED,0,0,unknown,https://www.tcs.com/careers,HTTP 403 Security/Auth Required
+Wipro Technologies,comp_4297235e9740,https://www.wipro.com/careers,wipro.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.wipro.com/careers,
+Tech Mahindra WaveRock,comp_076caac07db5,https://www.techmahindra.com/careers,techmahindra.com,SCANNED_SUCCESS,4,4,unknown,https://www.techmahindra.com/careers,
+DBS Tech India,comp_cce5a179b107,https://www.dbs.com/careers,dbs.com,SCANNED_SUCCESS,8,8,unknown,https://www.dbs.com/careers,
+airtel,comp_8703423b6f4b,https://www.airtel.com/careers,airtel.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.airtel.com/careers,
+Option Matrix Infotech Private Limited.,comp_2afe4daeb6b7,https://optionmatrix.com/careers,optionmatrix.com,FAILED,0,0,unknown,https://optionmatrix.com/careers,Connection Timeout or Network Error
+Perceptive Analytics Pvt. Ltd.,comp_eab93a9dfa44,https://www.perceptive-analytics.com/careers,perceptive-analytics.com,FAILED,0,0,unknown,https://www.perceptive-analytics.com/careers,The read operation timed out
+Dymes engineers pvt ltd,comp_28f98e8cb636,https://www.dymesengineers.com,dymesengineers.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.dymesengineers.com,
+The platina,comp_9d6fddcd2df7,https://www.theplatina.com/careers,theplatina.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.theplatina.com/careers,
+Google,comp_bbdefa2950f4,https://www.google.in,google.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.google.in,
+JRD Interiors India Private Limited,comp_47e3b5362ae9,https://www.jrdinteriors.com/careers,jrdinteriors.com,FAILED,0,0,unknown,https://www.jrdinteriors.com/careers,Connection Timeout or Network Error
+Sine90 Software Labs Pvt Ltd,comp_a9a3adc75913,https://www.sine90.com/careers,sine90.com,FAILED,0,0,unknown,https://www.sine90.com/careers,Connection Timed Out
+Prime Software Solutions Pvt Ltd,comp_2ea1046fdd6c,https://www.prime.co.in,prime.co.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.prime.co.in,
+Logic Planet IT Services Pvt Ltd,comp_7329c293919d,https://www.logicplanet.com/careers,logicplanet.com,SCANNED_SUCCESS,10,10,unknown,https://www.logicplanet.com/careers,
+Sep Architects Pvt Ltd.,comp_f830ac044f79,https://www.separchitects.in,separchitects.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.separchitects.in,
+Apex Covantage,comp_031c37d4425c,https://www.apexcovantage.com,apexcovantage.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.apexcovantage.com,
+Friendknows Technologies Pvt Ltd,comp_37d43310f667,https://www.friendknows.com,friendknows.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.friendknows.com,
+Votigo Software Pvt Ltd,comp_a52381ed5164,https://www.votigo.com,votigo.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.votigo.com,
+Maventus Software Technologies Private. Ltd.,comp_2e4ceaeb9a01,https://www.techavenuelabs.com/careers,techavenuelabs.com,FAILED,0,0,unknown,https://www.techavenuelabs.com/careers,Connection Timeout or Network Error
+CADVision Engineers Pvt Ltd,comp_f54967ebff50,https://www.cadvisionengineers.com/careers,cadvisionengineers.com,SCANNED_SUCCESS,1,1,unknown,https://www.cadvisionengineers.com/careers,
+Golden Sun Technology Pvt Ltd,comp_ed12a3605ea0,https://www.goldensun.com,goldensun.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.goldensun.com,
+Syena Infosoft Pvt Ltd,comp_e078f62720ea,https://syenainfosoft.com,syenainfosoft.com,NO_PUBLIC_JOBS,0,0,unknown,https://syenainfosoft.com,
+Dts Services,comp_a26aa13f9318,https://www.dts.com/careers,dts.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.dts.com/careers,
+Photon Technologies,comp_0dc91e81a180,https://photon.com/careers,photon.com,NO_PUBLIC_JOBS,0,0,unknown,https://photon.com/careers,
+Smarttrak Solar Systems,comp_8dc1b91203b3,https://www.smartxsolutions.in/contact-us/careers,smartxsolutions.in,FAILED,0,0,unknown,https://www.smartxsolutions.in/contact-us/careers,Connection Timeout or Network Error
+Finexcore India Private Limited,comp_f33bb0573ca8,https://www.findernest.com/careers,findernest.com,FAILED,0,0,unknown,https://www.findernest.com/careers,Connection Timeout or Network Error
+Sapience Consultancy & Research Pvt Ltd,comp_3342133bd4e2,https://jobs.sap.com,sap.com,SCANNED_SUCCESS,1,1,unknown,https://jobs.sap.com,
+TAU Films India Pvt Ltd,comp_b4eb98c807e8,https://www.taufilms.com/careers,taufilms.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.taufilms.com/careers,
+Ekincare (Aayuv Technologies Pvt Ltd),comp_744931e40bec,https://www.ekincare.com/careers,ekincare.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.ekincare.com/careers,
+Mphasis Ltd,comp_0d26913c293e,https://careers.mphasis.com,mphasis.com,SCANNED_SUCCESS,6,6,unknown,https://careers.mphasis.com,
+Arcesium India Pvt Ltd,comp_4c31ed37b5cc,http://www.arisegs.com/careers,arisegs.com,SCANNED_SUCCESS,1,1,unknown,http://www.arisegs.com/careers,
+NCR Corporation India Pvt Ltd,comp_655c5b3531c4,https://www.ncr.com/careers,ncr.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.ncr.com/careers,
+United Technologies Corp,comp_bcb392fc0477,https://www.bccunited.com/careers,bccunited.com,FAILED,0,0,unknown,https://www.bccunited.com/careers,The read operation timed out
+BeetleRim Technologies Private Limited,comp_2d70a63e295c,https://beetlesoft.com/careers,beetlerim.com,FAILED,0,0,unknown,https://beetlesoft.com/careers,Connection Timeout or Network Error
+BlackGrand Stone India Private Limited,comp_5c8eae73a5cb,https://blackroth.in/careers,blackroth.in,NO_PUBLIC_JOBS,0,0,unknown,https://blackroth.in/careers,
+Ctrls Host,comp_780266d0d9b5,https://www.ctrls.in/careers,ctrls.in,FAILED,0,0,unknown,https://www.ctrls.in/careers,Connection Timeout or Network Error
+Ray Business Technologies Pvt Ltd.,comp_5468f21b59da,http://www.marcamor.com/careers,marcamor.com,SCANNED_SUCCESS,8,8,unknown,http://www.marcamor.com/careers,
+Rapido Technologies,comp_6a9f03134639,https://www.rapido.com,rapido.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.rapido.com,
+Nimbu Tech Systems,comp_2c8bfae2fc72,https://www.nimbu.com,nimbu.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.nimbu.com,
+Southern Spice,comp_49777091d33b,https://www.southernspice.in/careers,southernspice.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.southernspice.in/careers,
+Sneha Software Solutions,comp_4acff5420b0b,https://www.sneha.com/careers,sneha.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.sneha.com/careers,
+Shore Infotech India pvt,comp_9097e3a2600f,https://www.shoreinfotech.com/careers,shoreinfotech.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.shoreinfotech.com/careers,
+Choral Technologies,comp_493a78556ab0,https://www.choral.com,choral.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.choral.com,
+Arbiva Technologies Pvt Ltd,comp_1384ecb23b60,https://careers.arbiva.com,arbiva.com,NO_PUBLIC_JOBS,0,0,unknown,https://careers.arbiva.com,
+Vinsys IT Services India Pvt Ltd.,comp_3035ba1564c1,https://www.vinsysit.com,vinsysit.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.vinsysit.com,
+Ingresos Technologies,comp_dc9c99566750,http://www.ingresos.co/careers,ingresos.co,FAILED,0,0,unknown,http://www.ingresos.co/careers,URL Error: [Errno 11001] getaddrinfo failed
+Center for Organization Developement,comp_d3693f003350,https://codhyd.org/careers,codhyd.org,FAILED,0,0,unknown,https://codhyd.org/careers,Connection Timeout or Network Error
+Liquidhub,comp_5de2261f8033,https://www.liquidhub.com/careers,liquidhub.com,SCANNED_SUCCESS,9,9,unknown,https://www.liquidhub.com/careers,
+Cognizant,comp_86f73dfe7bb6,https://onecognizant.com/careers,onecognizant.com,NO_PUBLIC_JOBS,0,0,unknown,https://onecognizant.com/careers,
+DLF park,comp_87c895b971aa,https://dlfpark.com/careers,dlfpark.com,NO_PUBLIC_JOBS,0,0,unknown,https://dlfpark.com/careers,
+GlobalLogic,comp_3ded63b06a58,https://jobs.globallogic.com,globallogic.com,UNSUPPORTED,0,0,unknown,https://jobs.globallogic.com,HTTP 403 Security/Auth Required
+Joveo,comp_835002ad1f59,https://www.joveo.in/careers,joveo.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.joveo.in/careers,
+Bizviz Technologies,comp_62962303418a,https://www.bizviz.com,bizviz.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.bizviz.com,
+Nordic Semiconductor ASA,comp_21314618229c,https://www.nordicsemi.com/About-us/Visit-Us/Asia-Pacific/India/India-Office/careers,nordicsemi.com,UNSUPPORTED,0,0,unknown,https://www.nordicsemi.com/About-us/Visit-Us/Asia-Pacific/India/India-Office/careers,HTTP 403 Security/Auth Required
+Hindhuja Global Solutions,comp_430a2770b8c8,https://www.hindhuja.com,hindhuja.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.hindhuja.com,
+Teleperformance Limited,comp_198bc23894d4,https://www.teleperformance.com/careers,teleperformance.com,SCANNED_SUCCESS,6,6,unknown,https://www.teleperformance.com/careers,
+Euclid Innovations,comp_118807b41e85,https://euclidinnovations.com/careers,euclidinnovations.com,NO_PUBLIC_JOBS,0,0,unknown,https://euclidinnovations.com/careers,
+Vindago Innovations,comp_24b90c812810,https://www.vindago.in/careers,vindago.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.vindago.in/careers,
+Synopsis,comp_8d9f80b4fe92,https://www.synopsis.in/careers,synopsis.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.synopsis.in/careers,
+Vatika,comp_2e0e4384184d,https://vatika.com/careers,vatika.com,NO_PUBLIC_JOBS,0,0,unknown,https://vatika.com/careers,
+Broadridge,comp_d1063c3323ef,https://www.broadridge.com/about/careers,broadridge.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.broadridge.com/about/careers,
+Centre for Quantum Science & Technology,comp_147c6ed175c0,https://cqst.iiit.ac.in/careers,cqst.iiit.ac.in,FAILED,0,0,unknown,https://cqst.iiit.ac.in/careers,URL Error: [Errno 11001] getaddrinfo failed
+N-Heights,comp_5d34956ae3e8,https://www.heights.com/careers,heights.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.heights.com/careers,
+Dot Labs Web Solutions Pvt Ltd,comp_06ea33e9e8e4,https://www.dotweb.com/careers,dotweb.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.dotweb.com/careers,
+S&P Global,comp_24d9197fd8fe,https://spassociates.online/careers,spassociates.online,FAILED,0,0,unknown,https://spassociates.online/careers,Connection Timeout or Network Error
+IGSA Labs,comp_36c0661dd1b9,https://www.igsa.com,igsa.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.igsa.com,
+Muthoot Fincorp,comp_12bce50c2ee1,https://www.muthootfincorp.com/careers,muthootfincorp.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.muthootfincorp.com/careers,
+GVK Biosciences Private Limited,comp_470665d3a1df,https://www.gvkbio.com/careers,gvkbio.com,FAILED,0,0,unknown,https://www.gvkbio.com/careers,URL Error: [Errno 11001] getaddrinfo failed
+Auto Rox,comp_c42365153613,https://www.autorox.co/careers,autorox.co,FAILED,0,0,unknown,https://www.autorox.co/careers,Connection Timeout or Network Error
+ThoughtWorks India Pvt. Ltd.,comp_0634d6b44c70,https://www.thoughtworks.com/careers,thoughtworks.com,SCANNED_SUCCESS,7,7,unknown,https://www.thoughtworks.com/careers,
+Fleetronix Systems,comp_7bd136d82af1,https://fleetronix.io/careers,fleetronix.io,FAILED,0,0,unknown,https://fleetronix.io/careers,Connection Timeout or Network Error
+Directorate of Distance Education (DDE),comp_48ecdadab027,https://manuu.edu.in/dde/careers,manuu.edu.in,FAILED,0,0,unknown,https://manuu.edu.in/dde/careers,Connection Timeout or Network Error
+Evergent,comp_d0a7f82be045,https://www.evergent.com/careers,evergent.com,SCANNED_SUCCESS,1,1,unknown,https://www.evergent.com/careers,
+OnePlus,comp_6285d10cea4d,https://www.oneplus.com,oneplus.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.oneplus.com,
+ZF Technology Centre,comp_ff72eee0b7e7,https://www.zf.com/mobile/en/careers/careers.html,zf.com,SCANNED_SUCCESS,5,5,unknown,https://www.zf.com/mobile/en/careers/careers.html,
+Accenture Services Private Limited,comp_b14476ad6491,https://www.accenture.com/careers,accenture.com,SCANNED_SUCCESS,9,9,unknown,https://www.accenture.com/careers,
+First Source,comp_a58ec736160d,https://www.firstsource.com/careers,firstsource.com,SCANNED_SUCCESS,4,4,unknown,https://www.firstsource.com/careers,
+Software Engineering Research Centre,comp_41a2a65242db,https://serc.iiit.ac.in/careers,serc.iiit.ac.in,FAILED,0,0,unknown,https://serc.iiit.ac.in/careers,Connection Timeout or Network Error
+Precog,comp_c24d7e268120,https://precog.iiit.ac.in/careers,precog.iiit.ac.in,FAILED,0,0,unknown,https://precog.iiit.ac.in/careers,Connection Timeout or Network Error
+Honeywell,comp_59c1de0763e8,https://www.honeywell.com/careers,honeywell.com,SCANNED_SUCCESS,5,5,unknown,https://www.honeywell.com/careers,
+Q-City,comp_c855b319e5a9,https://www.city.com,city.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.city.com,
+Creche,comp_5b9613dba85b,https://www.creche.com/careers,creche.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.creche.com/careers,
+MAQ Software,comp_047737bae552,https://mafgroup.com/careers,mafgroup.com,NO_PUBLIC_JOBS,0,0,unknown,https://mafgroup.com/careers,
+Ikeva Hyderabad,comp_433a209b7687,https://www.ikeva.com/locations/hyderabad/banjarahills/careers,ikeva.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.ikeva.com/locations/hyderabad/banjarahills/careers,
+Geosys Enterprise Solutions Pvt. Ltd.,comp_83adc96a19ec,https://geosys.co.in/careers,geosys.co.in,FAILED,0,0,unknown,https://geosys.co.in/careers,Connection Timeout or Network Error
+TV9,comp_037b944ce759,https://www.tv9.com,tv9.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.tv9.com,
+RIfy Hosting Pvt Ltd,comp_f38efabf0157,https://www.rifyhosting.com,rifyhosting.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.rifyhosting.com,
+zoom technologies,comp_b29ee8f88a9c,https://www.zoom.com,zoom.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.zoom.com,
+Pramati Technologies Pvt. Ltd.,comp_cbc0fa1c72a5,https://www.pramati.com/careers,pramati.com,FAILED,0,0,unknown,https://www.pramati.com/careers,Connection Timeout or Network Error
+pixxel arts,comp_305ef3311b12,https://www.pixxelarts.com,pixxelarts.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.pixxelarts.com,
+L&T Construction,comp_3710423b3368,https://www.construction.co.in,construction.co.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.construction.co.in,
+Qkoncept Learning,comp_434c36be9176,http://qkonceptlearning.com/careers,qkonceptlearning.com,FAILED,0,0,unknown,http://qkonceptlearning.com/careers,URL Error: [Errno 11001] getaddrinfo failed
+Cloudtree Technologies,comp_4f709a0ab5f0,https://www.cloudpremises.org/careers,cloudpremises.org,FAILED,0,0,unknown,https://www.cloudpremises.org/careers,Connection Timeout or Network Error
+CipherHub Solutions,comp_5a86b5eba46d,https://www.cipherhub.com,cipherhub.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.cipherhub.com,
+naresh it,comp_61d7ac3a3110,https://www.nareshit.com/careers,nareshit.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.nareshit.com/careers,
+Race institute,comp_906c023b986f,https://www.raceinstitute.com/careers,raceinstitute.com,FAILED,0,0,unknown,https://www.raceinstitute.com/careers,Connection Timed Out
+satya technologies,comp_f445be85d041,https://www.satya.com,satya.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.satya.com,
+Tapasya Academy,comp_fd5f1bb39892,https://www.tapasyaacademy.com/jobs,tapasyaacademy.com,FAILED,0,0,unknown,https://www.tapasyaacademy.com/jobs,Connection Timed Out
+Aha (Arha Media & Broadcasting Private Limited),comp_efd36247203e,https://www.aha.video/careers,aha.video,FAILED,0,0,unknown,https://www.aha.video/careers,The read operation timed out
+Nalanda Educational Institutions,comp_ca906cbfaab7,https://www.onlenalanda.com/careers,onlenalanda.com,FAILED,0,0,unknown,https://www.onlenalanda.com/careers,Connection Timeout or Network Error
+Suresh IT Academy,comp_45b7add7c728,https://sureshitacademy.com/careers,sureshitacademy.com,SCANNED_SUCCESS,4,4,unknown,https://sureshitacademy.com/careers,
+Skill Kshetra,comp_31a5bf7c0baa,https://skillkshetra.in/careers,skillkshetra.in,FAILED,0,0,unknown,https://skillkshetra.in/careers,Connection Timeout or Network Error
+IIC Technologies Pvt. Ltd.,comp_e98cc8e2ccd2,https://www.iic.com,iic.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.iic.com,
+Rent A Desk,comp_143913808578,https://www.rentdesk.com/careers,rentdesk.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.rentdesk.com/careers,
+Josh Innovations,comp_83c138562d95,https://joshinnovations.in/careers,joshinnovations.in,FAILED,0,0,unknown,https://joshinnovations.in/careers,Connection Timeout or Network Error
+Tech Mahindra Limited,comp_c000d87e0e1f,https://www.mahindra.com/careers,mahindra.com,SCANNED_SUCCESS,2,1,unknown,https://www.mahindra.com/careers,
+Capgemini Technology Services India Limited,comp_e1f3aefc4a1f,https://www.capgemini.com/in-en/careers/,capgemini.com,SCANNED_SUCCESS,9,6,unknown,https://www.capgemini.com/in-en/careers/,
+ValueLabs LLP,comp_0d67076f81f5,https://www.valuelabs.com/careers/,valuelabs.com,SCANNED_SUCCESS,5,5,unknown,https://www.valuelabs.com/careers/,
+Persistent Systems Limited,comp_ebe7135c9093,https://www.persistent.in/careers,persistent.in,NO_PUBLIC_JOBS,0,0,unknown,https://www.persistent.in/careers,
+ZenQ Software,comp_17b70677f46e,https://www.zenq.com/careers,zenq.com,SCANNED_SUCCESS,2,2,unknown,https://www.zenq.com/careers,
+Innominds Software Private Limited,comp_48a9492d1343,https://www.innominds.com/careers,innominds.com,FAILED,0,0,unknown,https://www.innominds.com/careers,HTTP Error 503
+Prolifics Corporation,comp_a5bad1a08fb6,https://www.prolifics.com/careers,prolifics.com,FAILED,0,0,unknown,https://www.prolifics.com/careers,Connection Timeout or Network Error
+Keka Technologies,comp_762aa83e50fa,https://www.keka.com/careers,keka.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.keka.com/careers,
+HighRadius Corporation,comp_ade39e987014,https://www.highradius.com/careers,highradius.com,NO_PUBLIC_JOBS,0,0,unknown,https://www.highradius.com/careers,
+Darwinbox Digital Solutions,comp_d70376252cc0,https://darwinbox.com/careers,darwinbox.com,FAILED,0,0,unknown,https://darwinbox.com/careers,The read operation timed out
+PSR IT SERVICES PRIVATE LIMITED,comp_650e653d3436,https://psrtechhub.com/careers,psrtechhub.com,FAILED,0,0,unknown,https://psrtechhub.com/careers,Connection Timeout or Network Error
+Internet Marketing Services in Hyderabad | Book a service,comp_8111d08e0e3f,https://aoplweb.in/careers,aoplweb.in,NO_PUBLIC_JOBS,0,0,unknown,https://aoplweb.in/careers,
+OnexSoftech Private limited,comp_1b6ab1340419,https://onexsoftech.com,onexsoftech.com,NO_PUBLIC_JOBS,0,0,unknown,https://onexsoftech.com,

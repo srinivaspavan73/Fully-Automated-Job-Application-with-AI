@@ -1,0 +1,90 @@
+{
+  "application_id": "app-mongodb-8097618",
+  "job_title": "Associate TSE I",
+  "company": "MongoDB",
+  "url": "https://boards.greenhouse.io/embed/job_app?for=mongodb&token=8097618",
+  "resume_pdf_path": "D:\\Job\\storage\\resumes\\app_app-mong_resume.pdf",
+  "filled_fields": [
+    {
+      "field": "First Name",
+      "value": "BITRA PAVAN",
+      "provenance": "Master Profile (personal.name)"
+    },
+    {
+      "field": "Last Name",
+      "value": "KUMAR",
+      "provenance": "Master Profile (personal.name)"
+    },
+    {
+      "field": "Email",
+      "value": "bitrasrinivaspavan@gmail.com",
+      "provenance": "Master Profile (personal.email)"
+    },
+    {
+      "field": "Phone",
+      "value": "+91 8555866173",
+      "provenance": "Master Profile (personal.phone)"
+    },
+    {
+      "field": "Location (City)",
+      "value": "Hyderabad, Telangana, India",
+      "provenance": "User Explicit Answer ('Hyderabad, Telangana, India')"
+    },
+    {
+      "field": "Employment Sponsorship",
+      "value": "No",
+      "provenance": "User Explicit Answer ('No')"
+    },
+    {
+      "field": "Previous MongoDB Work",
+      "value": "No",
+      "provenance": "User Explicit Answer ('No')"
+    },
+    {
+      "field": "Gender Identity",
+      "value": "Male",
+      "provenance": "User Explicit Answer ('Male')"
+    },
+    {
+      "field": "Demographic Data Consent",
+      "value": "Checked (True)",
+      "provenance": "User Explicit Consent ('YES')"
+    },
+    {
+      "field": "Earliest Start Date",
+      "value": "2026-09-13",
+      "provenance": "STANDING_USER_AUTHORIZATION (CURRENT_DATE + 7 DAYS)"
+    },
+    {
+      "field": "Notice Period",
+      "value": "N/A (Numeric fallback: 0)",
+      "provenance": "STANDING_USER_AUTHORIZATION (Preferred: N/A, Fallback: 0)"
+    },
+    {
+      "field": "Resume PDF",
+      "value": "Bitra_Pavan_Kumar_MongoDB_Resume.pdf",
+      "provenance": "Typst Provenance Verifier (100% valid)"
+    }
+  ],
+  "skipped_fields": [
+    "question_68341128",
+    "question_68341130",
+    "question_68348943"
+  ],
+  "hitl_required_fields": [],
+  "captcha_status": "HUMAN_REQUIRED (reCAPTCHA active on page)",
+  "has_captcha": true,
+  "submit_control_verified": {
+    "found": true,
+    "selector": "button[type='submit']",
+    "label": "Submit application",
+    "is_verified": true
+  },
+  "unknown_candidate_facts": [],
+  "safety_gate_passed": false,
+  "execution_mode": "MODE_3_HUMAN_CAPTCHA_HANDOFF",
+  "submit_clicked": false,
+  "live_submissions": 0,
+  "status_recommendation": "READY_FOR_HUMAN_CAPTCHA_AND_FINAL_SUBMISSION",
+  "screenshot_path": "C:\\Users\\bitra\\.gemini\\antigravity\\brain\\647d6420-ad4c-4269-bfa3-a03eee841db5\\mongodb_application_preview.png"
+}
