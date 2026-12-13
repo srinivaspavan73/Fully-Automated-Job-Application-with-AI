@@ -85,6 +85,7 @@ class FormMapper:
         candidate_profile: Dict[str, Any],
         resume_path: Optional[str] = None,
         operating_policy: Optional[Dict[str, Any]] = None,
+        company_name: Optional[str] = None,
     ) -> FormMappingResult:
         """
         Maps a set of form fields to candidate data and determines risk & automation mode for each field.
@@ -92,9 +93,43 @@ class FormMapper:
         mapped_fields: List[MappedField] = []
         hitl_reasons: List[str] = []
         policy = operating_policy or {}
+        has_country_phone_code = any(
+            self._matches_pattern(
+                (fm.label_text or "").lower(),
+                (fm.name or "").lower(),
+                [r"country.*phone\s*code", r"phone\s*code", r"dial\s*code", r"countryphonecode"],
+            )
+            for fm in form_fields
+        )
+        has_address_line_2 = any(
+            self._matches_pattern(
+                (fm.label_text or "").lower(),
+                (fm.name or "").lower(),
+                [r"address\s*line\s*2", r"addressline2"],
+            )
+            for fm in form_fields
+        )
+        has_required_middle_name = any(
+            fm.is_required
+            and self._matches_pattern(
+                (fm.label_text or "").lower(),
+                (fm.name or "").lower(),
+                [r"middle\s*name", r"mname", r"middlename"],
+            )
+            for fm in form_fields
+        )
 
         for field_meta in form_fields:
-            mapped_field = self._map_single_field(field_meta, candidate_profile, resume_path, policy)
+            mapped_field = self._map_single_field(
+                field_meta,
+                candidate_profile,
+                resume_path,
+                policy,
+                has_country_phone_code=has_country_phone_code,
+                has_address_line_2=has_address_line_2,
+                has_required_middle_name=has_required_middle_name,
+                company_name=company_name,
+            )
             mapped_fields.append(mapped_field)
             if mapped_field.automation_mode == AutomationMode.HUMAN_INTERVENTION and mapped_field.hitl_reason:
                 if mapped_field.hitl_reason not in hitl_reasons:
@@ -130,7 +165,7 @@ class FormMapper:
             if f.value_to_fill is None:
                 attr = f.candidate_attribute
                 fact_name = None
-                if attr == "location":
+                if attr in ("location", "address_line_1", "postal_code"):
                     fact_name = "current_location"
                 elif attr == "relocation_onsite_availability":
                     fact_name = "relocation_willingness"
@@ -158,6 +193,10 @@ class FormMapper:
         profile: Dict[str, Any],
         resume_path: Optional[str],
         policy: Dict[str, Any],
+        has_country_phone_code: bool = False,
+        has_address_line_2: bool = False,
+        has_required_middle_name: bool = False,
+        company_name: Optional[str] = None,
     ) -> MappedField:
         label = field_meta.label_text.lower()
         name = field_meta.name.lower()
@@ -254,12 +293,28 @@ class FormMapper:
             val_to_fill = first_name_val or (legal_name_val.split()[0] if legal_name_val else None)
             confidence = 0.95 if val_to_fill else 0.0
 
+        # 2c. MIDDLE NAME (MATCHED BEFORE LAST/FULL NAME; split multi-word last_name only if mandatory)
+        elif self._matches_pattern(label, name, [r"middle\s*name", r"mname", r"middlename"]):
+            cand_attr = "middle_name"
+            risk_class = RiskClass.LOW
+            explicit_mid = personal.get("middle_name")
+            if explicit_mid:
+                val_to_fill = explicit_mid
+            elif field_meta.is_required and last_name_val and len(last_name_val.split()) > 1:
+                val_to_fill = last_name_val.split()[0]
+            else:
+                val_to_fill = None
+            confidence = 0.95 if val_to_fill else 0.0
+
         # 3. LAST NAME
         elif self._matches_pattern(label, name, [r"last\s*name", r"family\s*name", r"surname", r"lname"]):
             cand_attr = "last_name"
             risk_class = RiskClass.LOW
-            parts = legal_name_val.split() if legal_name_val else []
-            val_to_fill = last_name_val or (parts[-1] if len(parts) > 1 else None)
+            if has_required_middle_name and not personal.get("middle_name") and last_name_val and len(last_name_val.split()) > 1:
+                val_to_fill = " ".join(last_name_val.split()[1:])
+            else:
+                parts = legal_name_val.split() if legal_name_val else []
+                val_to_fill = last_name_val or (parts[-1] if len(parts) > 1 else None)
             confidence = 0.95 if val_to_fill else 0.0
 
         # 4. FULL NAME / LEGAL NAME
@@ -276,11 +331,28 @@ class FormMapper:
             val_to_fill = email_val
             confidence = 0.98 if val_to_fill else 0.0
 
-        # 6. PHONE
+        # 6a. PHONE EXTENSION & COUNTRY CODE (MUST PRECEDE GENERAL PHONE)
+        elif self._matches_pattern(label, name, [r"phone\s*extension", r"extension", r"\bext\b"]):
+            cand_attr = "phone_extension"
+            risk_class = RiskClass.LOW
+            val_to_fill = None
+            confidence = 0.0
+
+        elif self._matches_pattern(label, name, [r"country.*phone\s*code", r"phone\s*code", r"dial\s*code", r"countryphonecode"]):
+            cand_attr = "phone_country_code"
+            risk_class = RiskClass.LOW
+            val_to_fill = None
+            confidence = 0.0
+
+        # 6b. PHONE
         elif control_type in ("phone", "tel") or self._matches_pattern(label, name, [r"phone", r"mobile", r"telephone", r"cell", r"contact"]):
             cand_attr = "phone"
             risk_class = RiskClass.LOW
-            val_to_fill = phone_val
+            cleaned_phone = str(phone_val).strip() if phone_val else None
+            if cleaned_phone and has_country_phone_code:
+                # Strip leading +<country_code> when a separate country code field exists
+                cleaned_phone = re.sub(r"^\+\d{1,3}[\s\-]+", "", cleaned_phone).strip()
+            val_to_fill = cleaned_phone
             confidence = 0.95 if val_to_fill else 0.0
 
         # 7. LINKEDIN URL (LINKEDIN ONLY)
@@ -326,13 +398,69 @@ class FormMapper:
                 "derivation_rule": "CANDIDATE_LOCATION_INDIA_IST_NOT_EU",
             }
 
-        # 9. LOCATION / CITY / ADDRESS / COUNTRY
+        # 9. LOCATION / ADDRESS / POSTAL CODE / STATE / CITY / COUNTRY
+        elif self._matches_pattern(label, name, [r"postal\s*code", r"zip\s*code", r"^zip$", r"pin\s*code", r"postalcode"]):
+            cand_attr = "postal_code"
+            risk_class = RiskClass.LOW
+            addr = personal.get("address") if isinstance(personal.get("address"), dict) else {}
+            raw_zip = addr.get("postal_code") or addr.get("zip") or addr.get("pincode")
+            val_to_fill = raw_zip if raw_zip and str(raw_zip).upper() != "UNKNOWN" else None
+            confidence = 0.95 if val_to_fill else 0.0
+            if not val_to_fill and field_meta.is_required:
+                hitl_reason = "UNKNOWN_CANDIDATE_LOCATION"
+
+        elif self._matches_pattern(label, name, [r"address\s*line\s*1", r"street\s*address", r"addressline1"]):
+            cand_attr = "address_line_1"
+            risk_class = RiskClass.LOW
+            addr = personal.get("address") if isinstance(personal.get("address"), dict) else {}
+            raw_street = addr.get("street_address") or addr.get("line1") or addr.get("street")
+            raw_line2 = addr.get("address_line_2") or addr.get("line2")
+            if raw_street and str(raw_street).upper() != "UNKNOWN":
+                if not has_address_line_2 and raw_line2 and str(raw_line2).upper() != "UNKNOWN":
+                    val_to_fill = f"{raw_street}, {raw_line2}"
+                else:
+                    val_to_fill = raw_street
+            else:
+                val_to_fill = None
+            confidence = 0.92 if val_to_fill else 0.0
+            if not val_to_fill and field_meta.is_required:
+                hitl_reason = "UNKNOWN_CANDIDATE_LOCATION"
+
+        elif self._matches_pattern(label, name, [r"address\s*line\s*2", r"addressline2"]):
+            cand_attr = "address_line_2"
+            risk_class = RiskClass.LOW
+            addr = personal.get("address") if isinstance(personal.get("address"), dict) else {}
+            raw_line2 = addr.get("address_line_2") or addr.get("line2")
+            val_to_fill = raw_line2 if raw_line2 and str(raw_line2).upper() != "UNKNOWN" else None
+            confidence = 0.92 if val_to_fill else 0.0
+
+        elif self._matches_pattern(label, name, [r"address\s*line\s*3", r"addressline3"]):
+            cand_attr = "address_line_extra"
+            risk_class = RiskClass.LOW
+            val_to_fill = None
+            confidence = 0.0
+
+        elif self._matches_pattern(label, name, [r"^state\b", r"province", r"countryregion"]):
+            cand_attr = "state"
+            risk_class = RiskClass.LOW
+            addr = personal.get("address") if isinstance(personal.get("address"), dict) else {}
+            raw_state = addr.get("state")
+            val_to_fill = raw_state if raw_state and str(raw_state).upper() != "UNKNOWN" else None
+            confidence = 0.92 if val_to_fill else 0.0
+
         elif self._matches_pattern(label, name, [r"location", r"city", r"address", r"country", r"residence", r"where\s*are\s*you\s*based"]) or "location" in field_meta.field_id.lower() or "country" in field_meta.field_id.lower():
             cand_attr = "location"
             risk_class = RiskClass.LOW
+            addr = personal.get("address") if isinstance(personal.get("address"), dict) else {}
             if "country" in label:
-                val_to_fill = "India"
+                val_to_fill = addr.get("country") or "India"
                 confidence = 0.95
+            elif self._matches_pattern(label, name, [r"^city\b", r"\btown\b"]):
+                raw_city = addr.get("city") or personal.get("city")
+                val_to_fill = raw_city if raw_city and str(raw_city).upper() != "UNKNOWN" else None
+                confidence = 0.92 if val_to_fill else 0.0
+                if not val_to_fill:
+                    hitl_reason = "UNKNOWN_CANDIDATE_LOCATION"
             elif not loc_val or str(loc_val).upper() in ["UNKNOWN", "UNKNOWN, UNKNOWN"]:
                 val_to_fill = None
                 confidence = 0.0
@@ -356,14 +484,18 @@ class FormMapper:
         elif self._matches_pattern(label, name, [r"notice", r"notice\s*period", r"how\s*soon\s*can\s*you\s*join"]):
             cand_attr = "notice_period"
             risk_class = RiskClass.LOW
-            if control_type in ("number", "integer", "numeric") or "number of days" in label:
+            np_days = std_answers.get("notice_period_days")
+            is_numeric = control_type in ("number", "integer", "numeric") or "number of days" in label
+            if np_days is not None:
+                val_to_fill = int(np_days) if is_numeric else f"{int(np_days)} days"
+            elif is_numeric:
                 val_to_fill = 0
             else:
                 val_to_fill = "N/A"
             confidence = 0.95
             derivation_provenance = {
-                "source": "STANDING_USER_AUTHORIZATION",
-                "derivation_rule": "PREFERRED_NA_NUMERIC_FALLBACK_ZERO",
+                "source": "CANDIDATE_PROFILE" if np_days is not None else "STANDING_USER_AUTHORIZATION",
+                "derivation_rule": "CANDIDATE_NOTICE_PERIOD_DAYS" if np_days is not None else "PREFERRED_NA_NUMERIC_FALLBACK_ZERO",
             }
 
         # 10c. AVAILABLE START DATE QUESTION
@@ -385,7 +517,18 @@ class FormMapper:
             cand_attr = "work_authorization"
             risk_class = RiskClass.MEDIUM
             work_auth_dict = profile.get("work_authorization", {}) if isinstance(profile.get("work_authorization"), dict) else {}
-            authorized = std_answers.get("work_authorization_us") if std_answers.get("work_authorization_us") is not None else work_auth_dict.get("authorized_us")
+            if "india" in label:
+                authorized = (
+                    std_answers.get("work_authorization_india")
+                    if std_answers.get("work_authorization_india") is not None
+                    else work_auth_dict.get("authorized_india")
+                )
+            else:
+                authorized = (
+                    std_answers.get("work_authorization_us")
+                    if std_answers.get("work_authorization_us") is not None
+                    else work_auth_dict.get("authorized_us")
+                )
             sponsorship = std_answers.get("sponsorship_required") if std_answers.get("sponsorship_required") is not None else work_auth_dict.get("require_sponsorship")
 
             if "sponsorship" in label:
@@ -411,11 +554,27 @@ class FormMapper:
         elif self._matches_pattern(label, name, [r"worked\s*at", r"previously\s*worked", r"former\s*employee", r"worked\s*for"]):
             cand_attr = "previously_worked_for_company"
             risk_class = RiskClass.LOW
-            prev_work = std_answers.get("previously_worked_for_company")
-            val_to_fill = "No" if prev_work is False else ("Yes" if prev_work is True else None)
+            prev_companies = [str(c).strip().lower() for c in (std_answers.get("previously_worked_companies") or []) if c]
+            co_lower = (company_name or "").strip().lower()
+            if co_lower and any(pc in co_lower or co_lower in pc for pc in prev_companies):
+                val_to_fill = "Yes"
+            else:
+                prev_work = std_answers.get("previously_worked_for_company")
+                val_to_fill = "No" if prev_work is False else ("Yes" if prev_work is True else None)
             confidence = 0.95 if val_to_fill is not None else 0.0
             if val_to_fill is None and field_meta.is_required:
                 hitl_reason = "UNPROVIDED_PREVIOUS_EMPLOYMENT_STATUS"
+
+        # 11c. HOW DID YOU HEAR ABOUT US / REFERRAL SOURCE
+        elif self._matches_pattern(label, name, [r"how\s*did\s*you\s*hear", r"hear\s*about\s*us", r"referral\s*source", r"source--source"]):
+            cand_attr = "referral_source"
+            risk_class = RiskClass.LOW
+            val_to_fill = std_answers.get("how_did_you_hear") or "Company Career Site"
+            confidence = 0.90
+            derivation_provenance = {
+                "source": "STANDING_USER_AUTHORIZATION",
+                "derivation_rule": "DIRECT_COMPANY_CAREER_PORTAL_SOURCE",
+            }
 
         # 12. YEARS OF EXPERIENCE (MEDIUM RISK)
         elif self._matches_pattern(label, name, [r"years\s*of\s*experience", r"how\s*many\s*years", r"years\s*experience"]):

@@ -26,6 +26,10 @@ class JobPreferencesSchema(BaseModel):
         default_factory=list,
         description="Explicitly excluded locations"
     )
+    required_country: Optional[str] = Field(
+        default=None,
+        description="If set, only accept jobs located in this country (e.g., 'India')"
+    )
     remote_preference: str = Field(
         default="hybrid",
         description="remote_only | hybrid_only | remote_or_hybrid | any"

@@ -18,6 +18,18 @@ class HTMLScraper(BaseATSAdapter):
         re.IGNORECASE
     )
 
+    NON_JOB_PATH_KEYWORDS = (
+        "/life-at-", "/benefits", "/culture", "/alumni", "/saved-jobs",
+        "/pro-tips", "/support/", "/employment-statements", "/explore-careers/",
+        "/working-here", "/work-environment", "/about", "/privacy", "/terms",
+    )
+    NON_JOB_TITLES = {
+        "view all", "next", "previous", "search", "filter", "click here",
+        "benefits", "culture", "alumni", "saved jobs", "using ai",
+        "hiring journey", "pro tips", "career areas", "work and impact",
+        "learn more", "read more",
+    }
+
     async def extract_jobs(
         self, career_url: str, board_token: Optional[str] = None
     ) -> List[ExtractedJob]:
@@ -44,15 +56,21 @@ class HTMLScraper(BaseATSAdapter):
                         continue
 
                     # Filter candidate job links
-                    if self.JOB_LINK_REGEX.search(href) or "gh_jid" in href or "lever-origin" in href:
+                    if self.JOB_LINK_REGEX.search(href) or "gh_jid" in href or "lever-origin" in href or "jobdetails" in href:
                         full_job_url = urljoin(career_url, href)
+                        href_lower = full_job_url.lower()
 
                         if full_job_url in seen_urls:
                             continue
                         seen_urls.add(full_job_url)
 
-                        # Exclude navigation/filter links
-                        if any(x in title.lower() for x in ["view all", "next", "previous", "search", "filter"]):
+                        # Exclude navigation/filter/informational links
+                        title_lower = title.lower()
+                        if title_lower in self.NON_JOB_TITLES or any(
+                            x in title_lower for x in ["view all", "next", "previous", "search", "filter"]
+                        ):
+                            continue
+                        if any(p in href_lower for p in self.NON_JOB_PATH_KEYWORDS):
                             continue
 
                         extracted.append(

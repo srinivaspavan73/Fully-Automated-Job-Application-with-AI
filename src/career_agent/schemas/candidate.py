@@ -3,6 +3,8 @@ from pydantic import BaseModel, EmailStr, Field, HttpUrl
 
 
 class AddressSchema(BaseModel):
+    street_address: Optional[str] = Field(None, description="Street / Address Line 1")
+    address_line_2: Optional[str] = Field(None, description="Address Line 2")
     city: str = Field(..., description="City")
     state: Optional[str] = Field(None, description="State or Province")
     country: str = Field(..., description="Country")
@@ -84,6 +86,9 @@ class StandardAnswersSchema(BaseModel):
     notice_period_days: Optional[int] = Field(default=None, description="Notice period in days")
     willing_to_relocate: Optional[bool] = Field(default=None)
     preferred_work_arrangement: Optional[str] = Field(default=None, description="remote | hybrid | on-site | any")
+    how_did_you_hear: Optional[str] = Field(default=None, description="Default referral/source answer")
+    previously_worked_for_company: Optional[bool] = Field(default=None, description="Default answer for previous employment")
+    previously_worked_companies: List[str] = Field(default_factory=list, description="Companies previously worked for")
 
 
 class CandidateProfileSchema(BaseModel):

@@ -56,12 +56,23 @@ def evaluate_single_job(job_id: str, db: Session = Depends(get_db)):
             detail="No active candidate profile found. Please create an active candidate profile first."
         )
 
+    effective_prefs = _current_preferences
+    if not effective_prefs.required_country and isinstance(active_profile.profile_json, dict):
+        prof_prefs = active_profile.profile_json.get("job_preferences", {})
+        if isinstance(prof_prefs, dict) and prof_prefs.get("required_country"):
+            effective_prefs = _current_preferences.model_copy(
+                update={
+                    "required_country": prof_prefs.get("required_country"),
+                    "remote_preference": prof_prefs.get("remote_preference", _current_preferences.remote_preference),
+                }
+            )
+
     try:
         result = MatchingEngine.evaluate_and_persist(
             db=db,
             job_id=job_id,
             candidate_id=active_profile.id,
-            preferences=_current_preferences
+            preferences=effective_prefs
         )
         return result
     except ValueError as e:
@@ -80,6 +91,17 @@ def evaluate_all_jobs(db: Session = Depends(get_db)):
             detail="No active candidate profile found. Please create an active candidate profile first."
         )
 
+    effective_prefs = _current_preferences
+    if not effective_prefs.required_country and isinstance(active_profile.profile_json, dict):
+        prof_prefs = active_profile.profile_json.get("job_preferences", {})
+        if isinstance(prof_prefs, dict) and prof_prefs.get("required_country"):
+            effective_prefs = _current_preferences.model_copy(
+                update={
+                    "required_country": prof_prefs.get("required_country"),
+                    "remote_preference": prof_prefs.get("remote_preference", _current_preferences.remote_preference),
+                }
+            )
+
     open_jobs = db.query(JobPosting).filter(JobPosting.status == "OPEN").all()
     results = []
     for job in open_jobs:
@@ -87,7 +109,7 @@ def evaluate_all_jobs(db: Session = Depends(get_db)):
             db=db,
             job_id=job.id,
             candidate_id=active_profile.id,
-            preferences=_current_preferences
+            preferences=effective_prefs
         )
         results.append(res)
 

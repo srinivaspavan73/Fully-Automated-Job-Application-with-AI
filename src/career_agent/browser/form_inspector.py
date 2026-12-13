@@ -233,6 +233,12 @@ class FormInspector:
                         placeholder = await elem.get_attribute("placeholder")
                         aria_autocomplete = await elem.get_attribute("aria-autocomplete")
                         class_attr = await elem.get_attribute("class") or ""
+                        data_automation = (await elem.get_attribute("data-automation-id") or "").lower()
+                        aria_hidden = (await elem.get_attribute("aria-hidden") or "").lower()
+
+                        # Skip anti-bot honeypot inputs (e.g. Workday beecatcher)
+                        if data_automation == "beecatcher" or aria_hidden == "true":
+                            continue
 
                         selector = self._build_selector(tag_name, id_attr, name_attr, field_idx)
                         if selector in seen_selectors:
@@ -248,6 +254,9 @@ class FormInspector:
                         )
 
                         label_text = await self._extract_label(page, elem, id_attr, placeholder)
+                        label_lower = (label_text or "").lower()
+                        if any(tok in label_lower for tok in ("for robots only", "do not enter if you're human", "honeypot")):
+                            continue
                         is_required = await self._check_required(elem, label_text)
                         options = await self._extract_options(elem, control_type)
 

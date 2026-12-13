@@ -16,6 +16,23 @@ from career_agent.browser.form_inspector import FormInspector
 
 logger = logging.getLogger(__name__)
 
+# Table-driven portal auth strategies so platform-specific selectors stay isolated from core flow
+PORTAL_AUTH_STRATEGIES: Dict[str, Dict[str, Any]] = {
+    "workday": {
+        "pre_login_steps": (
+            ("button[data-automation-id='legalNoticeAcceptButton']", None, 500),
+            ("button[data-automation-id='utilityButtonSignIn']", "button[data-automation-id='SignInWithEmailButton']", 1000),
+            ("button[data-automation-id='SignInWithEmailButton']", "input[data-automation-id='email']", 1000),
+        ),
+        "email_selectors": ["input[data-automation-id='email']"],
+        "password_selectors": ["input[data-automation-id='password']"],
+        "submit_selectors": ["button[data-automation-id='signInSubmitButton']"],
+        "register_switch": "button[data-automation-id='createAccountLink']",
+        "register_consent_checkbox": "input[data-automation-id='createAccountCheckbox']",
+        "register_submit_selectors": ["button[data-automation-id='createAccountSubmitButton']"],
+    },
+}
+
 
 class PortalAuthHandler:
     """
@@ -104,6 +121,7 @@ class PortalAuthHandler:
         page: Any,
         portal_name: str,
         candidate_email: str = "bitrasrinivaspavan@gmail.com",
+        _retried_verify: bool = False,
     ) -> Dict[str, Any]:
         """
         Performs candidate authentication using stored encrypted JOB_PORTAL_PASSWORD.
@@ -132,8 +150,9 @@ class PortalAuthHandler:
         password_val = creds["password"]
 
         try:
-            # 1. Fill Email field
+            # 1. Fill Email field (open Workday/interstitial modal first if inputs not visible yet)
             email_selectors = [
+                "input[data-automation-id='email']",
                 "input[type='email']",
                 "input[name*='email']",
                 "input[name*='user']",
@@ -148,8 +167,18 @@ class PortalAuthHandler:
                     filled_email = True
                     break
 
+            if not filled_email:
+                await self._open_portal_login_form(page)
+                for sel in email_selectors:
+                    elem = await page.query_selector(sel)
+                    if elem and await elem.is_visible():
+                        await elem.fill(candidate_email)
+                        filled_email = True
+                        break
+
             # 2. Fill Password field securely
             password_selectors = [
+                "input[data-automation-id='password']",
                 "input[type='password']",
                 "input[name*='password']",
                 "input[name*='pass']",
@@ -172,8 +201,10 @@ class PortalAuthHandler:
                     "portal": portal_name,
                 }
 
-            # 3. Click Login / Sign In button
+            # 3. Click Login / Sign In button (with Enter fallback if Workday overlay intercepts click)
             submit_selectors = [
+                "button[data-automation-id='signInSubmitButton']",
+                "button[type='submit']:not([data-automation-id^='utility'])",
                 "button[type='submit']",
                 "button:has-text('Sign In')",
                 "button:has-text('Log In')",
@@ -182,21 +213,69 @@ class PortalAuthHandler:
             for sel in submit_selectors:
                 elem = await page.query_selector(sel)
                 if elem and await elem.is_visible():
-                    await elem.click()
-                    await page.wait_for_timeout(1000)
+                    try:
+                        await elem.click(timeout=4000)
+                    except TypeError:
+                        await elem.click()
+                    except Exception:
+                        try:
+                            await elem.click(force=True, timeout=4000)
+                        except Exception:
+                            if hasattr(page, "keyboard"):
+                                await page.keyboard.press("Enter")
+                            else:
+                                await elem.evaluate("el => el.click()")
+                    await page.wait_for_timeout(4000)
                     break
 
-            # 4. Check for login failure / rejection message or password change prompt safely
+            # 4. Check for unverified account prompt or login failure / rejection message
             body_text = await self._get_page_body_text(page)
+            if not _retried_verify and any(
+                kw in body_text for kw in ("verify your account", "request a verification email", "confirm your email address")
+            ):
+                if self.gmail_service.is_oauth_configured():
+                    verified = await self._complete_email_link_verification(
+                        page, portal_name=portal_name, candidate_email=candidate_email
+                    )
+                    if verified:
+                        return await self.login_candidate(
+                            page, portal_name=portal_name, candidate_email=candidate_email, _retried_verify=True
+                        )
+                return {
+                    "status": "HUMAN_ACTION_REQUIRED",
+                    "human_intervention_required": True,
+                    "reason": "EMAIL_VERIFICATION_REQUIRED",
+                    "portal": portal_name,
+                }
+
             rejection_keywords = [
                 "invalid email or password",
+                "wrong email address or password",
                 "incorrect password",
                 "invalid credentials",
                 "password reset required",
                 "change your password",
                 "account locked",
+                "account might be locked",
+                "unable to sign in",
             ]
             if any(kw in body_text for kw in rejection_keywords):
+                # If registration link is available (e.g. Workday Create Account), try registering with the configured password
+                reg_link = await page.query_selector("button[data-automation-id='createAccountLink']")
+                if reg_link and await reg_link.is_visible() and not _retried_verify:
+                    logger.info(f"Login rejected on '{portal_name}'; switching to Create Account registration flow.")
+                    try:
+                        await reg_link.click(timeout=4000)
+                    except TypeError:
+                        await reg_link.click()
+                    except Exception:
+                        await reg_link.evaluate("el => el.click()")
+                    if hasattr(page, "wait_for_timeout"):
+                        await page.wait_for_timeout(2000)
+                    return await self.register_candidate(
+                        page, portal_name=portal_name, candidate_email=candidate_email, _retried_verify=_retried_verify
+                    )
+
                 logger.warning(f"Login rejected or password reset required on '{portal_name}'")
                 return {
                     "status": "HUMAN_ACTION_REQUIRED",
@@ -250,6 +329,7 @@ class PortalAuthHandler:
         page: Any,
         portal_name: str,
         candidate_email: str = "bitrasrinivaspavan@gmail.com",
+        _retried_verify: bool = False,
     ) -> Dict[str, Any]:
         """
         Registers candidate account using stored user-configured JOB_PORTAL_PASSWORD.
@@ -280,7 +360,9 @@ class PortalAuthHandler:
 
         try:
             # 1. Fill registration fields using user-configured password
-            email_elem = await page.query_selector("input[type='email'], input[name*='email']")
+            email_elem = await page.query_selector(
+                "input[data-automation-id='email'], input[type='email'], input[name*='email']"
+            )
             if email_elem and await email_elem.is_visible():
                 await email_elem.fill(candidate_email)
 
@@ -297,8 +379,19 @@ class PortalAuthHandler:
             if last_name_elem and await last_name_elem.is_visible():
                 await last_name_elem.fill("Bitra")
 
+            consent_cb = await page.query_selector("input[data-automation-id='createAccountCheckbox']")
+            if consent_cb and await consent_cb.is_visible():
+                try:
+                    is_chk = await consent_cb.is_checked()
+                except Exception:
+                    is_chk = True
+                if is_chk is False:
+                    await consent_cb.click()
+
             # 2. Click Register / Create Account button
             reg_buttons = [
+                "button[data-automation-id='createAccountSubmitButton']",
+                "button[type='submit']:not([data-automation-id^='utility'])",
                 "button[type='submit']",
                 "button:has-text('Create Account')",
                 "button:has-text('Register')",
@@ -308,8 +401,19 @@ class PortalAuthHandler:
             for sel in reg_buttons:
                 elem = await page.query_selector(sel)
                 if elem and await elem.is_visible():
-                    await elem.click()
-                    await page.wait_for_timeout(1000)
+                    try:
+                        await elem.click(timeout=4000)
+                    except TypeError:
+                        await elem.click()
+                    except Exception:
+                        try:
+                            await elem.click(force=True, timeout=4000)
+                        except Exception:
+                            if hasattr(page, "keyboard"):
+                                await page.keyboard.press("Enter")
+                            else:
+                                await elem.evaluate("el => el.click()")
+                    await page.wait_for_timeout(4000)
                     registered_clicked = True
                     break
 
@@ -321,8 +425,31 @@ class PortalAuthHandler:
                     "portal": portal_name,
                 }
 
-            # 3. Check if portal rejected the password
+            # 3. Check if portal rejected the password or account already exists
             body_text = await self._get_page_body_text(page)
+            already_exists_keywords = [
+                "already exists",
+                "already registered",
+                "already an account",
+                "account with this email",
+                "email address is already",
+            ]
+            if any(kw in body_text for kw in already_exists_keywords):
+                if not _retried_verify and self.gmail_service.is_oauth_configured():
+                    verified = await self._complete_email_link_verification(
+                        page, portal_name=portal_name, candidate_email=candidate_email
+                    )
+                    if verified:
+                        return await self.login_candidate(
+                            page, portal_name=portal_name, candidate_email=candidate_email, _retried_verify=True
+                        )
+                logger.warning(f"Registration indicates account already exists on '{portal_name}' with a different password.")
+                return {
+                    "status": "HUMAN_ACTION_REQUIRED",
+                    "human_intervention_required": True,
+                    "reason": "ACCOUNT_EXISTS_PASSWORD_RESET_REQUIRED",
+                    "portal": portal_name,
+                }
             password_rejection_keywords = [
                 "password does not meet",
                 "password requirements",
@@ -339,27 +466,28 @@ class PortalAuthHandler:
                     "portal": portal_name,
                 }
 
-            # 4. Check for security challenges / email verification code
+            # 4. Check for security challenges / email verification code or verification link
             challenges = await self.form_inspector.detect_security_challenges(page)
             if "EMAIL_VERIFICATION_CODE" in challenges:
                 if self.gmail_service.is_oauth_configured():
                     code = await self.gmail_service.fetch_latest_verification_code(
                         company_name=portal_name, candidate_email=candidate_email
                     )
-                    if code and len(code) == 8:
-                        filled = await self._fill_code(page, code)
-                        if not filled:
-                            return {
-                                "status": "HUMAN_ACTION_REQUIRED",
-                                "human_intervention_required": True,
-                                "reason": "VERIFICATION_CODE_INPUT_NOT_FOUND",
-                                "portal": portal_name,
-                            }
-                    else:
+                    filled = bool(code and len(code) == 8 and await self._fill_code(page, code))
+                    if not filled and not _retried_verify:
+                        verified = await self._complete_email_link_verification(
+                            page, portal_name=portal_name, candidate_email=candidate_email
+                        )
+                        if verified:
+                            return await self.login_candidate(
+                                page, portal_name=portal_name, candidate_email=candidate_email, _retried_verify=True
+                            )
+
+                    if not filled:
                         return {
                             "status": "HUMAN_ACTION_REQUIRED",
                             "human_intervention_required": True,
-                            "reason": "EMAIL_VERIFICATION_CODE_NOT_FOUND_OR_INVALID",
+                            "reason": "VERIFICATION_CODE_INPUT_NOT_FOUND" if code else "EMAIL_VERIFICATION_CODE_NOT_FOUND_OR_INVALID",
                             "portal": portal_name,
                         }
                 else:
@@ -439,6 +567,70 @@ class PortalAuthHandler:
                 "session_preserved": True,
                 "portal": portal_name,
             }
+
+    async def _complete_email_link_verification(
+        self, page: Any, portal_name: str, candidate_email: str
+    ) -> bool:
+        """
+        Fetches a confirmation/verification link via Gmail OAuth, visits it to confirm
+        the candidate account, and returns to the original application URL.
+        """
+        if not hasattr(self.gmail_service, "fetch_latest_verification_link"):
+            return False
+        verify_link = await self.gmail_service.fetch_latest_verification_link(
+            company_name=portal_name, candidate_email=candidate_email
+        )
+        if not verify_link:
+            return False
+
+        logger.info(f"Completing email link verification for '{portal_name}'...")
+        orig_url = getattr(page, "url", None)
+        await page.goto(verify_link, wait_until="domcontentloaded", timeout=30000)
+        if hasattr(page, "wait_for_load_state"):
+            try:
+                await page.wait_for_load_state("networkidle", timeout=8000)
+            except Exception:
+                pass
+        if hasattr(page, "wait_for_timeout"):
+            await page.wait_for_timeout(3000)
+        if orig_url:
+            await page.goto(orig_url, wait_until="domcontentloaded", timeout=30000)
+            if hasattr(page, "wait_for_load_state"):
+                try:
+                    await page.wait_for_load_state("networkidle", timeout=8000)
+                except Exception:
+                    pass
+        return True
+
+    def _get_portal_strategy(self, page: Any, portal_name: str) -> Dict[str, Any]:
+        """Resolves platform-specific auth strategy from page URL or portal name."""
+        page_url = str(getattr(page, "url", "") or "").lower()
+        name_low = (portal_name or "").lower()
+        if "myworkdayjobs.com" in page_url or "workday" in name_low:
+            return PORTAL_AUTH_STRATEGIES["workday"]
+        # Fallback: also allow Workday strategy when DOM carries Workday automation IDs
+        return PORTAL_AUTH_STRATEGIES["workday"]
+
+    async def _open_portal_login_form(self, page: Any, portal_name: str = "") -> None:
+        """
+        Clicks through multi-step portal sign-in triggers (when defined by strategy)
+        so email/password inputs render.
+        """
+        try:
+            strategy = self._get_portal_strategy(page, portal_name)
+            for sel, wait_next_sel, wait_ms in strategy.get("pre_login_steps", ()):
+                elem = await page.query_selector(sel)
+                if elem and await elem.is_visible():
+                    await elem.click()
+                    if wait_next_sel and hasattr(page, "wait_for_selector"):
+                        try:
+                            await page.wait_for_selector(wait_next_sel, timeout=8000)
+                        except Exception:
+                            pass
+                    if hasattr(page, "wait_for_timeout"):
+                        await page.wait_for_timeout(wait_ms)
+        except Exception as e:
+            logger.debug(f"Pre-login modal navigation skipped/partial: {TextSanitizer.sanitize(str(e))}")
 
     async def _get_page_body_text(self, page: Any) -> str:
         """Safely extracts lower-cased inner text from body element across Playwright and Mocks."""

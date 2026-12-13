@@ -127,8 +127,9 @@ class SafetyGateEngine:
         checkpoints["5_location_match"] = "current_location" not in unknown_facts
 
         # Checkpoint 6: Valid Email & Phone Formats
-        email = personal.get("contact", {}).get("email") or prof_json.get("email")
-        phone = personal.get("contact", {}).get("phone") or prof_json.get("phone")
+        contact = personal.get("contact") if isinstance(personal.get("contact"), dict) else {}
+        email = contact.get("email") or personal.get("email") or prof_json.get("email")
+        phone = contact.get("phone") or personal.get("phone") or prof_json.get("phone")
         valid_email = bool(email and re.match(r"^[^@]+@[^@]+\.[^@]+$", str(email)))
         valid_phone = bool(phone and len(str(phone)) >= 7)
         checkpoints["6_valid_email_phone_formats"] = valid_email and valid_phone
@@ -218,7 +219,18 @@ class SafetyGateEngine:
         checkpoints["18_valid_browser_session_url"] = bool(active_url)
         checkpoints["19_active_page_matches_apply_domain"] = bool(
             (target_apply_domain and target_apply_domain in active_url) or
-            "greenhouse.io" in active_url or "lever.co" in active_url or "ashbyhq.com" in active_url or "techcorp.com" in active_url
+            any(
+                host in active_url
+                for host in (
+                    "greenhouse.io",
+                    "lever.co",
+                    "ashbyhq.com",
+                    "myworkdayjobs.com",
+                    "smartrecruiters.com",
+                    "workable.com",
+                    "techcorp.com",
+                )
+            )
         )
 
         # Checkpoint 20: User Operating Mode Permits Submission / Preparation

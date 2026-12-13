@@ -176,3 +176,106 @@ def test_form_mapper_missing_required_resume_triggers_hitl(sample_candidate_prof
     assert mapped.automation_mode == AutomationMode.HUMAN_INTERVENTION
     assert result.requires_hitl
     assert "MISSING_RESUME_FILE" in result.hitl_reasons
+
+
+def test_form_mapper_middle_name_phone_split_and_address_fields():
+    mapper = FormMapper()
+    profile = {
+        "personal": {
+            "first_name": "Pavan",
+            "last_name": "Bitra",
+            "email": "pavan@example.com",
+            "phone": "+91 8555866173",
+            "address": {
+                "street_address": "123 Cyber Towers Rd",
+                "city": "Hyderabad",
+                "state": "Telangana",
+                "country": "India",
+                "postal_code": "500081",
+            },
+        }
+    }
+    fields = [
+        FormFieldMetaData("mname", "#mname", "name--legalName--middleName", "Middle Name", "plain_text", is_required=False),
+        FormFieldMetaData("ccode", "#ccode", "phoneNumber--countryPhoneCode", "Country/Territory Phone Code*", "plain_text", is_required=True),
+        FormFieldMetaData("pnum", "#pnum", "phoneNumber--phoneNumber", "Phone Number*", "plain_text", is_required=True),
+        FormFieldMetaData("pext", "#pext", "phoneNumber--extension", "Phone Extension", "plain_text", is_required=False),
+        FormFieldMetaData("addr1", "#addr1", "address--addressLine1", "Address Line 1*", "plain_text", is_required=True),
+        FormFieldMetaData("city", "#city", "address--city", "City*", "plain_text", is_required=True),
+        FormFieldMetaData("zip", "#zip", "address--postalCode", "Postal Code*", "plain_text", is_required=True),
+        FormFieldMetaData("hear", "#hear", "source--source", "How Did You Hear About Us?*", "plain_text", is_required=True),
+    ]
+
+    result = mapper.map_form(fields, profile)
+    by_id = {f.field_id: f for f in result.fields}
+
+    assert by_id["mname"].candidate_attribute == "middle_name"
+    assert by_id["mname"].automation_mode == AutomationMode.SKIP
+    assert by_id["pext"].candidate_attribute == "phone_extension"
+    assert by_id["pext"].automation_mode == AutomationMode.SKIP
+    assert by_id["pnum"].value_to_fill == "8555866173"
+    assert by_id["addr1"].value_to_fill == "123 Cyber Towers Rd"
+    assert by_id["city"].value_to_fill == "Hyderabad"
+    assert by_id["zip"].value_to_fill == "500081"
+    assert by_id["hear"].value_to_fill == "Company Career Site"
+
+
+def test_form_mapper_flexible_rules_middle_address_and_company_history():
+    mapper = FormMapper()
+    profile = {
+        "personal": {
+            "first_name": "Bitra",
+            "middle_name": None,
+            "last_name": "Pavan Kumar",
+            "email": "bitra@example.com",
+            "phone": "+91 8555866173",
+            "address": {
+                "street_address": "Chanda Naik Nagar (Tanda), Appaya Society, Madhapur",
+                "address_line_2": "Hitech City",
+                "city": "Hyderabad",
+                "state": "Telangana",
+                "country": "India",
+                "postal_code": "500081",
+            },
+        },
+        "standard_answers": {
+            "work_authorization_india": True,
+            "work_authorization_us": True,
+            "sponsorship_required": True,
+            "notice_period_days": 15,
+            "previously_worked_for_company": False,
+            "previously_worked_companies": ["Cognizant"],
+        },
+    }
+
+    # Case 1: Single street field + mandatory Middle Name + Cognizant
+    fields_single_street = [
+        FormFieldMetaData("mname", "#mname", "middleName", "Middle Name*", "plain_text", is_required=True),
+        FormFieldMetaData("lname", "#lname", "lastName", "Last Name*", "plain_text", is_required=True),
+        FormFieldMetaData("addr1", "#addr1", "addressLine1", "Address Line 1*", "plain_text", is_required=True),
+        FormFieldMetaData("prev", "#prev", "formerEmployee", "Have you previously worked for Cognizant?", "radio", is_required=True),
+        FormFieldMetaData("np", "#np", "noticePeriod", "Notice Period (number of days)", "number", is_required=True),
+    ]
+    res_cog = mapper.map_form(fields_single_street, profile, company_name="Cognizant")
+    by_cog = {f.field_id: f for f in res_cog.fields}
+    assert by_cog["mname"].value_to_fill == "Pavan"
+    assert by_cog["lname"].value_to_fill == "Kumar"
+    assert by_cog["addr1"].value_to_fill == "Chanda Naik Nagar (Tanda), Appaya Society, Madhapur, Hitech City"
+    assert by_cog["prev"].value_to_fill == "Yes"
+    assert by_cog["np"].value_to_fill == 15
+
+    # Case 2: Optional Middle Name + separate Line 2 + non-Cognizant company
+    fields_split = [
+        FormFieldMetaData("mname", "#mname", "middleName", "Middle Name", "plain_text", is_required=False),
+        FormFieldMetaData("lname", "#lname", "lastName", "Last Name*", "plain_text", is_required=True),
+        FormFieldMetaData("addr1", "#addr1", "addressLine1", "Address Line 1*", "plain_text", is_required=True),
+        FormFieldMetaData("addr2", "#addr2", "addressLine2", "Address Line 2", "plain_text", is_required=False),
+        FormFieldMetaData("prev", "#prev", "formerEmployee", "Have you previously worked for Accenture?", "radio", is_required=True),
+    ]
+    res_acc = mapper.map_form(fields_split, profile, company_name="Accenture")
+    by_acc = {f.field_id: f for f in res_acc.fields}
+    assert by_acc["mname"].automation_mode == AutomationMode.SKIP
+    assert by_acc["lname"].value_to_fill == "Pavan Kumar"
+    assert by_acc["addr1"].value_to_fill == "Chanda Naik Nagar (Tanda), Appaya Society, Madhapur"
+    assert by_acc["addr2"].value_to_fill == "Hitech City"
+    assert by_acc["prev"].value_to_fill == "No"

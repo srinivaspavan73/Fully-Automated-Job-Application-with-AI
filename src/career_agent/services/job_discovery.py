@@ -122,6 +122,15 @@ class JobDiscoveryService:
             if extracted_jobs:
                 tier_used = "TIER_3_HTML"
 
+        # 4. Try Tier 4 Playwright Browser Discovery for JS-rendered / wrapped ATS portals
+        if not extracted_jobs:
+            browser_jobs, discovered_tier = await cls._discover_via_browser(
+                company.career_page_url, capability
+            )
+            if browser_jobs:
+                extracted_jobs = browser_jobs
+                tier_used = discovered_tier
+
         summary.total_extracted = len(extracted_jobs)
         summary.tier_used = tier_used
 
@@ -173,6 +182,73 @@ class JobDiscoveryService:
 
         db.commit()
         return summary
+
+    @classmethod
+    async def _discover_via_browser(
+        cls, career_url: str, capability: Optional[PortalCapability] = None
+    ) -> tuple[List[ExtractedJob], str]:
+        """
+        Tier 4 Playwright Browser Discovery fallback for JS-rendered career portals.
+        Detects embedded Workday portals or extracts rendered job detail links.
+        """
+        from urllib.parse import urlparse, parse_qs
+        from career_agent.browser.manager import BrowserManager
+
+        try:
+            async with BrowserManager(headless=True) as bm:
+                page = await bm.new_page()
+                await page.goto(career_url, wait_until="domcontentloaded", timeout=35000)
+                await page.wait_for_timeout(4000)
+                links = await page.eval_on_selector_all(
+                    "a[href]",
+                    "els => els.map(e => ({text: (e.innerText || '').trim(), href: e.href || ''}))",
+                )
+        except Exception as e:
+            logger.warning(f"Tier 4 browser discovery failed on {career_url}: {e}")
+            return [], "NONE"
+
+        # Check for embedded Workday tenant URL in rendered DOM
+        for item in links:
+            href = item.get("href", "")
+            if "myworkdayjobs.com" in href.lower():
+                if capability:
+                    capability.ats_platform = "WORKDAY"
+                    capability.extraction_tier = "TIER_1_REST_API"
+                wd_jobs = await WorkdayAdapter().extract_jobs(href)
+                if wd_jobs:
+                    return wd_jobs, "TIER_4_BROWSER_TO_WORKDAY"
+
+        # Fallback: extract rendered job detail links directly from DOM
+        extracted: List[ExtractedJob] = []
+        seen = set()
+        for item in links:
+            href = item.get("href", "")
+            href_lower = href.lower()
+            if not any(tok in href_lower for tok in ("jobdetails", "/job/", "gh_jid", "jobs.lever.co/", "jobs.ashbyhq.com/")):
+                continue
+            if href in seen:
+                continue
+            seen.add(href)
+
+            parsed = urlparse(href)
+            qs = parse_qs(parsed.query)
+            title = (item.get("text") or (qs.get("title", [""])[0])).strip()
+            job_id = qs.get("id", [None])[0]
+            if not title or len(title) < 3:
+                continue
+
+            extracted.append(
+                ExtractedJob(
+                    ats_job_id=job_id,
+                    title=title,
+                    job_url=href,
+                    apply_url=href,
+                    location=None,
+                    is_remote="remote" in title.lower(),
+                )
+            )
+
+        return extracted, ("TIER_4_BROWSER" if extracted else "NONE")
 
     @classmethod
     async def scan_all_portals(cls, db: Session) -> List[ScanSummaryResult]:

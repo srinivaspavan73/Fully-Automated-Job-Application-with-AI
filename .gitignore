@@ -31,6 +31,9 @@ venv/
 *.key
 storage/credentials/
 storage/*.json
+storage/resumes/*.pdf
+storage/screenshots/*.png
+storage/scratch_tests/*.png
 
 # SQLite database files
 *.db

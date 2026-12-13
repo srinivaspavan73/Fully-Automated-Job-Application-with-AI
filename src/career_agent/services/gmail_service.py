@@ -163,6 +163,63 @@ class GmailVerificationService:
             logger.warning(f"Error fetching verification code from Gmail: {e}")
             return None
 
+    async def fetch_latest_verification_link(
+        self,
+        company_name: str = "Workday",
+        candidate_email: Optional[str] = None,
+    ) -> Optional[str]:
+        """
+        Searches Gmail inbox for the latest account verification/confirmation link.
+        """
+        if not self.is_oauth_configured():
+            return None
+
+        access_token = await self.get_valid_access_token()
+        if not access_token:
+            return None
+
+        try:
+            query = f'subject:("{company_name}" OR "verify" OR "verification" OR "confirm") label:INBOX'
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                list_resp = await client.get(
+                    "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+                    headers={"Authorization": f"Bearer {access_token}"},
+                    params={"q": query, "maxResults": 5},
+                )
+                if list_resp.status_code != 200:
+                    return None
+
+                messages = list_resp.json().get("messages", [])
+                for msg in messages:
+                    msg_resp = await client.get(
+                        f"https://gmail.googleapis.com/gmail/v1/users/me/messages/{msg['id']}",
+                        headers={"Authorization": f"Bearer {access_token}"},
+                    )
+                    if msg_resp.status_code != 200:
+                        continue
+                    body_text = self._extract_body(msg_resp.json())
+                    link = self.extract_verification_link_from_text(body_text)
+                    if link:
+                        logger.info("Retrieved account verification link from Gmail.")
+                        return link
+            return None
+        except Exception as e:
+            logger.warning(f"Error fetching verification link from Gmail: {e}")
+            return None
+
+    def extract_verification_link_from_text(self, text: str) -> Optional[str]:
+        """Extracts an account verification/confirmation URL from email body text."""
+        import html
+        if not text:
+            return None
+        urls = re.findall(r"https?://[^\s<>\"'\)\]]+", text)
+        for u in urls:
+            u_clean = html.unescape(u.rstrip(".,;:"))
+            u_low = u_clean.lower()
+            if any(k in u_low for k in ("verify", "confirm", "activate", "token=", "myworkdayjobs.com")):
+                return u_clean
+        return None
+
     def extract_code_from_text(self, text: str) -> Optional[str]:
         """
         Extracts 8-character verification code from email body text.
@@ -193,21 +250,20 @@ class GmailVerificationService:
 
     def _extract_body(self, msg_data: Dict[str, Any]) -> str:
         """
-        Decodes Gmail payload body text.
+        Recursively decodes Gmail payload body text across nested multipart structures.
         """
+        def _walk_parts(node: Dict[str, Any]) -> str:
+            text_acc = ""
+            parts = node.get("parts", [])
+            if parts:
+                for part in parts:
+                    text_acc += _walk_parts(part)
+            else:
+                mime_type = node.get("mimeType", "")
+                data = node.get("body", {}).get("data", "")
+                if data and (not mime_type or "text" in mime_type):
+                    text_acc += base64.urlsafe_b64decode(data.encode("utf-8")).decode("utf-8", errors="ignore") + "\n"
+            return text_acc
+
         payload = msg_data.get("payload", {})
-        parts = payload.get("parts", [])
-        body_text = ""
-
-        if not parts:
-            data = payload.get("body", {}).get("data", "")
-            if data:
-                body_text += base64.urlsafe_b64decode(data.encode("utf-8")).decode("utf-8", errors="ignore")
-        else:
-            for part in parts:
-                mime_type = part.get("mimeType", "")
-                data = part.get("body", {}).get("data", "")
-                if data and "text" in mime_type:
-                    body_text += base64.urlsafe_b64decode(data.encode("utf-8")).decode("utf-8", errors="ignore")
-
-        return body_text
+        return _walk_parts(payload)

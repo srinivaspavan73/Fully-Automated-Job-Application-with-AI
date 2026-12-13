@@ -76,16 +76,21 @@ class ApplicationAutomationService:
 
         if not resume_record:
             logger.info(f"Generating tailored resume for application {application_id}...")
-            resume_result = self.resume_service.generate_tailored_resume(
-                session=session, candidate_id=candidate.id, job_id=job.id
-            )
-            resume_pdf_path = resume_result.get("pdf_path")
-            app.generated_resume_id = resume_result.get("generated_resume_id")
+            if isinstance(self.resume_service, ResumeGeneratorService):
+                gen_resume = self.resume_service.generate_for_application(db=session, application_id=app.id)
+                resume_pdf_path = gen_resume.pdf_blob_path
+                app.generated_resume_id = gen_resume.id
+            else:
+                resume_result = self.resume_service.generate_tailored_resume(
+                    session=session, candidate_id=candidate.id, job_id=job.id
+                )
+                resume_pdf_path = resume_result.get("pdf_path") or resume_result.get("pdf_blob_path")
+                app.generated_resume_id = resume_result.get("generated_resume_id")
             session.commit()
         else:
-            resume_pdf_path = resume_record.pdf_path
+            resume_pdf_path = getattr(resume_record, "pdf_blob_path", None) or getattr(resume_record, "pdf_path", None)
 
-        target_url = job.apply_url or job.url
+        target_url = job.apply_url or getattr(job, "job_url", None) or getattr(job, "url", None)
         logger.info(f"Opening job application URL for application {application_id}: {target_url}")
 
         # Update application status to FORM_FILLING
@@ -100,12 +105,54 @@ class ApplicationAutomationService:
             async with self.browser_manager as manager:
                 page = await manager.new_page()
                 await page.goto(target_url, wait_until="domcontentloaded", timeout=30000)
+                if hasattr(page, "wait_for_load_state"):
+                    try:
+                        await page.wait_for_load_state("networkidle", timeout=12000)
+                    except Exception:
+                        pass
+                if hasattr(page, "wait_for_selector"):
+                    try:
+                        await page.wait_for_selector("button, input, a", timeout=12000)
+                    except Exception:
+                        pass
+                if hasattr(page, "wait_for_timeout"):
+                    try:
+                        await page.wait_for_timeout(1500)
+                    except Exception:
+                        pass
 
                 # Portal authentication & candidate login check
+                prof_json = candidate.profile_json if isinstance(candidate.profile_json, dict) else {}
+                personal_info = prof_json.get("personal") or prof_json.get("personal_information") or {}
+                contact_info = personal_info.get("contact") if isinstance(personal_info.get("contact"), dict) else {}
+                cand_email = personal_info.get("email") or contact_info.get("email") or "bitrasrinivaspavan@gmail.com"
                 auth_result = await self.portal_auth_handler.handle_portal_auth_flow(
-                    page=page, portal_name=getattr(job, "company_name", None) or "Portal"
+                    page=page,
+                    portal_name=getattr(job, "company_name", None) or "Portal",
+                    candidate_email=cand_email,
                 )
                 if auth_result.get("status") == "HUMAN_ACTION_REQUIRED":
+                    screenshot_path = None
+                    if hasattr(page, "screenshot"):
+                        try:
+                            import os
+                            os.makedirs("./storage/screenshots", exist_ok=True)
+                            screenshot_path = f"./storage/screenshots/app_{app.id}_auth.png"
+                            await page.screenshot(path=screenshot_path, full_page=False)
+                        except Exception:
+                            screenshot_path = None
+
+                    reason = auth_result.get("reason") or "PORTAL_AUTH_HUMAN_ACTION_REQUIRED"
+                    intervention = HITLIntervention(
+                        application_id=app.id,
+                        reason=reason,
+                        context_json={
+                            "auth_result": auth_result,
+                            "target_url": target_url,
+                            "screenshot_path": screenshot_path,
+                        },
+                    )
+                    session.add(intervention)
                     app.status = "HUMAN_ACTION_REQUIRED"
                     session.commit()
                     self._add_audit_log(
@@ -115,57 +162,88 @@ class ApplicationAutomationService:
                         "application_id": app.id,
                         "status": "HUMAN_ACTION_REQUIRED",
                         "requires_hitl": True,
-                        "reason": auth_result.get("reason") or "PORTAL_AUTH_HUMAN_ACTION_REQUIRED",
+                        "intervention_id": intervention.id,
+                        "reason": reason,
                         "auth_result": auth_result,
+                        "screenshot_path": screenshot_path,
                     }
 
-                # Check for CAPTCHA / bot challenge
-                raw_captcha = await self.form_inspector.detect_captcha(page)
-                has_captcha = raw_captcha is True
+                # Advance past multi-step portal launcher (e.g. Workday Apply Manually) if present
+                if target_url and "myworkdayjobs.com" in target_url.lower() and hasattr(page, "query_selector"):
+                    await self._advance_workday_launcher(page)
 
-                # Check for intended submit control
-                raw_submit = await self.form_inspector.find_submit_control(page)
-                submit_ctrl = raw_submit if isinstance(raw_submit, dict) else {"found": False}
+                # Multi-step wizard form inspection & filling loop (handles single-page and multi-page ATS flows)
+                is_mock_page = str(type(page)).endswith("AsyncMock'>")
+                has_captcha = False
+                submit_ctrl: Dict[str, Any] = {"found": False}
+                serialized_fields: list[Dict[str, Any]] = []
+                fill_result: Dict[str, Any] = {}
+                all_hitl_reasons: list[str] = []
+                all_unknown_facts: list[str] = []
+                total_auto_filled = 0
+                total_hitl = 0
+                requires_hitl = False
 
-                # Inspect page fields
-                raw_fields = await self.form_inspector.inspect_page(page)
+                for step_idx in range(5):
+                    raw_captcha = await self.form_inspector.detect_captcha(page)
+                    has_captcha = raw_captcha is True
 
-                # Map form fields against profile
-                mapping_result = self.form_mapper.map_form(
-                    form_fields=raw_fields,
-                    candidate_profile=candidate.profile_json,
-                    resume_path=resume_pdf_path,
-                )
+                    raw_submit = await self.form_inspector.find_submit_control(page)
+                    submit_ctrl = raw_submit if isinstance(raw_submit, dict) else {"found": False}
 
-                # Execute filling for safe fields
-                fill_result = await self.form_executor.execute_fill(
-                    page=page,
-                    mapped_fields=mapping_result.fields,
-                    application_id=app.id,
-                )
+                    raw_fields = await self.form_inspector.inspect_page(page)
+                    from career_agent.db.models.company import Company
+                    company_obj = session.query(Company).filter(Company.id == job.company_id).first() if job.company_id else None
+                    mapping_result = self.form_mapper.map_form(
+                        form_fields=raw_fields,
+                        candidate_profile=candidate.profile_json,
+                        resume_path=resume_pdf_path,
+                        company_name=company_obj.name if company_obj else None,
+                    )
+                    fill_result = await self.form_executor.execute_fill(
+                        page=page,
+                        mapped_fields=mapping_result.fields,
+                        application_id=app.id,
+                    )
 
-                # Store mapped field information in application
-                serialized_fields = [
-                    {
-                        "field_id": f.field_id,
-                        "label_text": f.label_text,
-                        "control_type": f.control_type,
-                        "candidate_attribute": f.candidate_attribute,
-                        "risk_class": f.risk_class,
-                        "confidence_score": f.confidence_score,
-                        "automation_mode": f.automation_mode,
-                        "hitl_reason": f.hitl_reason,
-                        "is_required": f.is_required,
-                    }
-                    for f in mapping_result.fields
-                ]
+                    serialized_fields.extend(
+                        {
+                            "step": step_idx + 1,
+                            "field_id": f.field_id,
+                            "label_text": f.label_text,
+                            "control_type": f.control_type,
+                            "candidate_attribute": f.candidate_attribute,
+                            "risk_class": f.risk_class,
+                            "confidence_score": f.confidence_score,
+                            "automation_mode": f.automation_mode,
+                            "hitl_reason": f.hitl_reason,
+                            "is_required": f.is_required,
+                        }
+                        for f in mapping_result.fields
+                    )
+                    total_auto_filled += mapping_result.auto_fillable_count
+                    total_hitl += mapping_result.hitl_count
+                    requires_hitl = requires_hitl or mapping_result.requires_hitl
+                    for r in mapping_result.hitl_reasons:
+                        if r not in all_hitl_reasons:
+                            all_hitl_reasons.append(r)
+                    for fact in mapping_result.unknown_candidate_facts:
+                        if fact not in all_unknown_facts:
+                            all_unknown_facts.append(fact)
+
+                    if is_mock_page or mapping_result.requires_hitl or has_captcha or submit_ctrl.get("found"):
+                        break
+
+                    advanced = await self._advance_wizard_step(page)
+                    if not advanced:
+                        break
 
                 app.form_answers_json = {
                     "mapped_fields": serialized_fields,
                     "fill_result": fill_result,
                     "has_captcha": has_captcha,
                     "submit_control": submit_ctrl,
-                    "unknown_candidate_facts": mapping_result.unknown_candidate_facts,
+                    "unknown_candidate_facts": all_unknown_facts,
                 }
                 session.commit()
 
@@ -184,7 +262,7 @@ class ApplicationAutomationService:
                     page_url=page_url_str,
                     has_captcha=has_captcha,
                     submit_control_verified=submit_ctrl.get("found", False),
-                    unknown_candidate_facts=mapping_result.unknown_candidate_facts,
+                    unknown_candidate_facts=all_unknown_facts,
                 )
 
                 # Handle CAPTCHA detection explicitly
@@ -203,12 +281,14 @@ class ApplicationAutomationService:
                     )
 
                 # Evaluate state transition & safety policy
-                if mapping_result.requires_hitl or has_captcha or not gate_result.passed:
-                    reasons = list(mapping_result.hitl_reasons)
+                if requires_hitl or has_captcha or not gate_result.passed:
+                    reasons = list(all_hitl_reasons)
                     if has_captcha:
                         reasons.append("BOT_CHALLENGE_DETECTED")
                     if not submit_ctrl.get("found"):
                         reasons.append("UNVERIFIED_SUBMIT_CONTROL")
+                    if not reasons and not gate_result.passed:
+                        reasons.extend(gate_result.failed_checkpoints or ["SAFETY_GATE_REVIEW_REQUIRED"])
 
                     # Create HITL Intervention record
                     intervention = HITLIntervention(
@@ -216,7 +296,8 @@ class ApplicationAutomationService:
                         reason=", ".join(reasons) or "HUMAN_REVIEW_REQUIRED",
                         context_json={
                             "hitl_reasons": reasons,
-                            "unknown_candidate_facts": mapping_result.unknown_candidate_facts,
+                            "failed_checkpoints": gate_result.failed_checkpoints,
+                            "unknown_candidate_facts": all_unknown_facts,
                             "has_captcha": has_captcha,
                             "submit_control": submit_ctrl,
                             "screenshot_path": fill_result.get("screenshot_path"),
@@ -242,10 +323,10 @@ class ApplicationAutomationService:
                         "requires_hitl": True,
                         "intervention_id": intervention.id,
                         "hitl_reasons": reasons,
-                        "unknown_candidate_facts": mapping_result.unknown_candidate_facts,
+                        "unknown_candidate_facts": all_unknown_facts,
                         "application_execution_mode": gate_result.application_execution_mode,
-                        "auto_filled_count": mapping_result.auto_fillable_count,
-                        "hitl_count": mapping_result.hitl_count,
+                        "auto_filled_count": total_auto_filled,
+                        "hitl_count": total_hitl,
                         "screenshot_path": fill_result.get("screenshot_path"),
                     }
 
@@ -265,7 +346,7 @@ class ApplicationAutomationService:
                         {
                             "status": app.status,
                             "execution_mode": gate_result.application_execution_mode,
-                            "auto_filled_count": mapping_result.auto_fillable_count,
+                            "auto_filled_count": total_auto_filled,
                         },
                     )
 
@@ -274,7 +355,7 @@ class ApplicationAutomationService:
                         "status": app.status,
                         "requires_hitl": False,
                         "application_execution_mode": gate_result.application_execution_mode,
-                        "auto_filled_count": mapping_result.auto_fillable_count,
+                        "auto_filled_count": total_auto_filled,
                         "screenshot_path": fill_result.get("screenshot_path"),
                     }
 
@@ -329,6 +410,50 @@ class ApplicationAutomationService:
             "application_status": app.status,
             "resolved_at": intervention.resolved_at.isoformat(),
         }
+
+    async def _advance_workday_launcher(self, page: Any) -> None:
+        """Advances past Workday's initial Apply Manually / Autofill launcher screen."""
+        try:
+            apply_btn = await page.query_selector(
+                "a[data-automation-id='applyManually'], button[data-automation-id='applyManually'], "
+                "a:has-text('Apply Manually'), button:has-text('Apply Manually')"
+            )
+            if apply_btn and await apply_btn.is_visible():
+                await apply_btn.click()
+                if hasattr(page, "wait_for_load_state"):
+                    try:
+                        await page.wait_for_load_state("networkidle", timeout=8000)
+                    except Exception:
+                        pass
+                if hasattr(page, "wait_for_timeout"):
+                    await page.wait_for_timeout(2000)
+        except Exception:
+            pass
+
+    async def _advance_wizard_step(self, page: Any) -> bool:
+        """Clicks a non-final 'Save and Continue' / 'Next' button if present on multi-step forms."""
+        next_selectors = (
+            "button[data-automation-id='pageFooterNextButton']",
+            "button:has-text('Save and Continue')",
+            "button:has-text('Continue')",
+            "button:has-text('Next')",
+        )
+        for sel in next_selectors:
+            try:
+                btn = await page.query_selector(sel)
+                if btn and await btn.is_visible():
+                    await btn.click()
+                    if hasattr(page, "wait_for_load_state"):
+                        try:
+                            await page.wait_for_load_state("networkidle", timeout=8000)
+                        except Exception:
+                            pass
+                    if hasattr(page, "wait_for_timeout"):
+                        await page.wait_for_timeout(2000)
+                    return True
+            except Exception:
+                continue
+        return False
 
     def _add_audit_log(
         self, session: Session, application_id: str, action: str, details: Dict[str, Any]

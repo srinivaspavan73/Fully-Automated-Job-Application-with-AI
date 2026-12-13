@@ -13,14 +13,17 @@ import webbrowser
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import httpx
 
+import glob
+
 sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
 
 REQUIRED_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
-EXPECTED_EMAIL = "bitrasrinivaspavan@gmail.com"
+EXPECTED_EMAIL = os.getenv("CANDIDATE_EMAIL", "bitrasrinivaspavan@gmail.com")
 
-CLIENT_SECRET_SRC = os.path.abspath("storage/client_secret_410588014702-0ih9t2ucpegol8hv7mdeo69vfbmcm8i8.apps.googleusercontent.com.json")
+_client_matches = sorted(glob.glob(os.path.abspath("storage/client_secret_*.json")))
 CREDENTIALS_DIR = os.path.abspath("storage/credentials")
 CLIENT_SECRET_DEST = os.path.join(CREDENTIALS_DIR, "gmail_oauth_client.json")
+CLIENT_SECRET_SRC = _client_matches[0] if _client_matches else CLIENT_SECRET_DEST
 TOKEN_DEST = os.path.join(CREDENTIALS_DIR, "gmail_oauth_token.json")
 
 authorization_code = None

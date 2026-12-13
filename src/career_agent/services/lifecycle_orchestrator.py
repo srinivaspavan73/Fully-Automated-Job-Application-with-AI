@@ -51,7 +51,7 @@ class ApplicationLifecycleOrchestrator:
         truth_base: Any,
         credential_vault: Any,
         job_url: str,
-        resume_path: str = "d:/Job/data/resumes/bitra_pavan_resume.pdf",
+        resume_path: Optional[str] = None,
         fsm_checkpoint: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
@@ -63,8 +63,10 @@ class ApplicationLifecycleOrchestrator:
         if fsm_checkpoint:
             fsm.resume_from_checkpoint(fsm_checkpoint)
 
-        email = candidate_profile.get("personal", {}).get("email") or "bitrasrinivaspavan@gmail.com"
-        candidate_id = candidate_profile.get("candidate_id", "cand-bitra-pavan-kumar")
+        personal = candidate_profile.get("personal", {})
+        email = personal.get("email") or candidate_profile.get("email") or ""
+        candidate_id = candidate_profile.get("candidate_id", "cand-default")
+        resolved_resume_path = resume_path or f"storage/resumes/{app_id}_resume.pdf"
 
         # 1. Job Opening & ATS Detection
         fsm.transition_to(LifecycleState.APPLICATION_FOUND, "Opening application URL")
@@ -147,7 +149,7 @@ class ApplicationLifecycleOrchestrator:
                 hitl_fields.append({"field_id": elem.field_id, "label": elem.label, "reason": res.reason})
 
         # 4. Resume Handling
-        adapter_contract.upload_resume(resume_path)
+        adapter_contract.upload_resume(resolved_resume_path)
 
         # Handle HITL if required fields remain
         if hitl_fields:
