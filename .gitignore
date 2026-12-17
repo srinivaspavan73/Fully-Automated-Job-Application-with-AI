@@ -29,7 +29,10 @@ venv/
 .env
 *.pem
 *.key
+*.session
+*.session-journal
 storage/credentials/
+storage/telegram/
 storage/*.json
 storage/resumes/*.pdf
 storage/screenshots/*.png
@@ -47,3 +50,10 @@ htmlcov/
 
 # Antigravity system logs
 .system_generated/
+
+# Runtime debug logs, scratch images & private Excel trackers
+debug.log
+storage/image.png
+referral_tracker_updated.xlsx
+referral_tracker.xlsx
+applied_jobs_tracker.xlsx

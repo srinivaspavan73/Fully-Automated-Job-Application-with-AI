@@ -1,9 +1,10 @@
 """
 One-Time Gmail OAuth 2.0 Authorization Script for JobAutomation.
-Requests ONLY https://www.googleapis.com/auth/gmail.readonly for bitrasrinivaspavan@gmail.com.
+Requests gmail.readonly (or adds gmail.compose + gmail.send with --with-send) for bitrasrinivaspavan@gmail.com.
 Uses Desktop OAuth Loopback flow on localhost.
 """
 
+import argparse
 import os
 import sys
 import json
@@ -17,7 +18,13 @@ import glob
 
 sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
 
-REQUIRED_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+READONLY_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+SEND_SCOPES = (
+    "https://www.googleapis.com/auth/gmail.readonly "
+    "https://www.googleapis.com/auth/gmail.compose "
+    "https://www.googleapis.com/auth/gmail.send"
+)
+REQUIRED_SCOPE = READONLY_SCOPE
 EXPECTED_EMAIL = os.getenv("CANDIDATE_EMAIL", "bitrasrinivaspavan@gmail.com")
 
 _client_matches = sorted(glob.glob(os.path.abspath("storage/client_secret_*.json")))
@@ -72,6 +79,15 @@ class OAuthCallbackHandler(BaseHTTPRequestHandler):
         pass
 
 def main():
+    parser = argparse.ArgumentParser(description="Authorize Gmail OAuth 2.0 for JobAutomation")
+    parser.add_argument(
+        "--with-send",
+        action="store_true",
+        help="Also request gmail.compose and gmail.send scopes for automated referral drafts/emails",
+    )
+    args = parser.parse_args()
+    requested_scope = SEND_SCOPES if args.with_send else REQUIRED_SCOPE
+
     print("=================================================================")
     print("GMAIL OAUTH 2.0 ONE-TIME AUTHORIZATION")
     print("=================================================================")
@@ -112,7 +128,7 @@ def main():
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "response_type": "code",
-        "scope": REQUIRED_SCOPE,
+        "scope": requested_scope,
         "access_type": "offline",
         "prompt": "consent",
         "login_hint": EXPECTED_EMAIL,
@@ -120,7 +136,7 @@ def main():
     auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(auth_params)
 
     print(f"Target Gmail Account : {EXPECTED_EMAIL}")
-    print(f"Requested Scope      : {REQUIRED_SCOPE}")
+    print(f"Requested Scope      : {requested_scope}")
     print(f"Redirect URI         : {redirect_uri}")
     print("\nOpening system browser for Google OAuth consent...")
     print(f"If the browser does not open automatically, copy and paste this URL into your browser:\n{auth_url}\n")
@@ -157,7 +173,7 @@ def main():
         token_data = token_resp.json()
         access_token = token_data.get("access_token")
         refresh_token = token_data.get("refresh_token")
-        granted_scope = token_data.get("scope", REQUIRED_SCOPE)
+        granted_scope = token_data.get("scope", requested_scope)
 
         if not access_token:
             print("ERROR: Access token missing from response.")

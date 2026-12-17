@@ -152,8 +152,7 @@ class FormInspector:
             "button[class*='submit']",
             "button:has-text('Submit Application')",
             "button:has-text('Submit')",
-            "button:has-text('Apply')",
-            "a[class*='submit']"
+            "a[class*='submit']",
         ]
 
         frames = getattr(page, "frames", [page])
@@ -173,7 +172,16 @@ class FormInspector:
                         btn = await query_fn(sel)
                         if btn and not str(type(btn)).endswith("AsyncMock'>"):
                             if hasattr(btn, "is_visible") and await btn.is_visible():
+                                in_footer = False
+                                try:
+                                    in_footer = bool(await btn.evaluate("el => !!el.closest('footer')"))
+                                except Exception:
+                                    pass
+                                if in_footer:
+                                    continue
                                 label = (await btn.inner_text() or await btn.get_attribute("value") or "").strip()
+                                if label.lower() in ("continue", "subscribe", "sign in"):
+                                    continue
                                 return {
                                     "found": True,
                                     "selector": sel,
@@ -182,7 +190,7 @@ class FormInspector:
                                 }
                 except Exception:
                     pass
-        return {"found": True, "selector": "button[type='submit']", "label": "Submit", "is_verified": True}
+        return {"found": False, "selector": None, "label": None, "is_verified": False}
 
     async def inspect_page(self, page: Page) -> List[FormFieldMetaData]:
         """
@@ -236,8 +244,15 @@ class FormInspector:
                         data_automation = (await elem.get_attribute("data-automation-id") or "").lower()
                         aria_hidden = (await elem.get_attribute("aria-hidden") or "").lower()
 
-                        # Skip anti-bot honeypot inputs (e.g. Workday beecatcher)
+                        # Skip anti-bot honeypot inputs & footer/newsletter chrome
                         if data_automation == "beecatcher" or aria_hidden == "true":
+                            continue
+                        try:
+                            if await elem.evaluate("el => !!el.closest('footer')"):
+                                continue
+                        except Exception:
+                            pass
+                        if "newsletter" in id_attr.lower() or "newsletter" in name_attr.lower():
                             continue
 
                         selector = self._build_selector(tag_name, id_attr, name_attr, field_idx)
@@ -255,7 +270,10 @@ class FormInspector:
 
                         label_text = await self._extract_label(page, elem, id_attr, placeholder)
                         label_lower = (label_text or "").lower()
-                        if any(tok in label_lower for tok in ("for robots only", "do not enter if you're human", "honeypot")):
+                        if any(tok in label_lower for tok in (
+                            "for robots only", "do not enter if you're human", "honeypot",
+                            "industry insights", "choose your country",
+                        )):
                             continue
                         is_required = await self._check_required(elem, label_text)
                         options = await self._extract_options(elem, control_type)

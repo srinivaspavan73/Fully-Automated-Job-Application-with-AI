@@ -53,12 +53,26 @@ class MatchingEngine:
         r'\b(?:Python|JavaScript|TypeScript|Java|C\+\+|Go|Rust|SQL|FastAPI|Django|Flask|React|Vue|Angular|'
         r'Docker|Kubernetes|AWS|GCP|Azure|PostgreSQL|MySQL|MongoDB|Redis|Git|Linux|REST|GraphQL|Kafka|'
         r'Jenkins|CI/CD|Terraform|Ansible|Spark|Hadoop|PyTorch|TensorFlow|OpenCV|Full[-\s]*Stack|Fullstack|'
-        r'Backend|Frontend|System[-\s]*Architecture|Distributed[-\s]*Systems|Microservices)\b',
+        r'Backend|Frontend|System[-\s]*Architecture|Distributed[-\s]*Systems|Microservices|'
+        r'LLM|LLMs|RAG|NLP|GenAI|Generative\s+AI|LangChain|LangGraph|Copilot|Machine\s+Learning|'
+        r'Deep\s+Learning|Data\s+Science|MLOps|Prompt\s+Engineering|HTML5?|CSS3?|pandas|NumPy|'
+        r'Scikit[-\s]*learn|Hugging\s*Face|Playwright|Selenium|Vector\s+DB)\b',
+        re.IGNORECASE
+    )
+
+    TECH_TITLE_HINTS = re.compile(
+        r'\b(?:Software|Developer|AI|ML|GenAI|Data|Backend|Frontend|Full[-\s]*Stack|DevOps|'
+        r'Cloud|QA|Test|SDET|SRE|Python|Java|Analyst|Programmer|Tech(?:nology)?|Analytics)\b',
+        re.IGNORECASE
+    )
+    NON_SOFTWARE_ENG_REGEX = re.compile(
+        r'\b(?:SystemVerilog|Verilog|UVM|OVM|ASIC|RTL\s+Design|Steam\s+Turbine|Gas\s+Turbine|'
+        r'HVAC|FileMaker|Machinery\s+Surveillance|Wiper\s+System|SolidWorks|AutoCAD|Creo)\b',
         re.IGNORECASE
     )
 
     EXP_YEARS_REGEX = re.compile(
-        r'(\d+)\+?\s*(?:years|yrs)\b[^.\n]{0,60}?\s*experience',
+        r'(\d+)\+?\s*(?:years|yrs|year|yr)\b[^.\n]{0,60}?\s*experience',
         re.IGNORECASE
     )
 
@@ -236,8 +250,12 @@ class MatchingEngine:
             completeness_factor = min(1.0, 0.40 + (len(all_job_techs) * 0.12))
             skill_score = raw_skill_score * completeness_factor
         else:
-            completeness_factor = 0.50
-            skill_score = 0.60
+            if cls.TECH_TITLE_HINTS.search(job.title or ""):
+                completeness_factor = 0.35
+                skill_score = 0.45
+            else:
+                completeness_factor = 0.25
+                skill_score = 0.15
 
         # 5. Experience Level Alignment Score (Weight: 30%)
         exp_matches = cls.EXP_YEARS_REGEX.findall(text_to_search)
@@ -250,10 +268,15 @@ class MatchingEngine:
 
         candidate_postgrad_years = 0.0
         for exp in candidate_profile.work_experience:
-            if not exp.is_current and "intern" not in exp.title.lower():
+            if "intern" not in (exp.title or "").lower():
                 candidate_postgrad_years += 1.0
 
         missing_requirements = []
+        if cls.NON_SOFTWARE_ENG_REGEX.search(text_to_search):
+            completeness_factor = 0.25
+            skill_score = min(skill_score, 0.15)
+            missing_requirements.append("Domain mismatch: Hardware / Controls / CAD engineering")
+
         if required_exp_years is not None:
             if candidate_postgrad_years < required_exp_years:
                 gap = required_exp_years - candidate_postgrad_years
@@ -298,6 +321,8 @@ class MatchingEngine:
         seniority_match = cls.SENIORITY_REGEX.search(job.title)
         if seniority_match and candidate_postgrad_years < 2:
             title_score = min(title_score, 0.50)
+        if any("Domain mismatch" in r for r in missing_requirements):
+            title_score = min(title_score, 0.30)
 
         # 7. Location & Work Arrangement Score (Weight: 10%)
         loc_score = 0.50

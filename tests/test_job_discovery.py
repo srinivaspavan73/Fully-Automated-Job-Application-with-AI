@@ -65,3 +65,24 @@ async def test_job_discovery_and_deduplication(db_session: Session, httpx_mock):
     jobs_after = db_session.query(JobPosting).filter(JobPosting.company_id == company.id).all()
     assert len(jobs_after) == 1
     assert jobs_after[0].raw_description == "<p>Design payment engine (updated description)</p>"
+
+    # Third Scan: job disappears from complete Tier 1 REST API response -> marked CLOSED
+    httpx_mock.add_response(
+        url="https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true",
+        json={
+            "jobs": [
+                {
+                    "id": 112233,
+                    "title": "New Role",
+                    "absolute_url": "https://boards.greenhouse.io/stripe/jobs/112233",
+                    "location": {"name": "Bengaluru, India"},
+                    "content": "<p>New role</p>",
+                }
+            ]
+        },
+    )
+    await JobDiscoveryService.scan_company_portal(db_session, company.id)
+    closed_old = db_session.query(JobPosting).filter(JobPosting.ats_job_id == "998877").first()
+    active_new = db_session.query(JobPosting).filter(JobPosting.ats_job_id == "112233").first()
+    assert closed_old.status == "CLOSED"
+    assert active_new.status == "OPEN"

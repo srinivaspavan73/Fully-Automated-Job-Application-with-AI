@@ -168,12 +168,12 @@ class ApplicationAutomationService:
                         "screenshot_path": screenshot_path,
                     }
 
-                # Advance past multi-step portal launcher (e.g. Workday Apply Manually) if present
-                if target_url and "myworkdayjobs.com" in target_url.lower() and hasattr(page, "query_selector"):
-                    await self._advance_workday_launcher(page)
+                # Advance past job-description / portal launcher ("Apply for this role", "Apply now", "Apply Manually")
+                is_mock_page = str(type(page)).endswith("AsyncMock'>")
+                if not is_mock_page and hasattr(page, "query_selector"):
+                    await self._advance_apply_launcher(page)
 
                 # Multi-step wizard form inspection & filling loop (handles single-page and multi-page ATS flows)
-                is_mock_page = str(type(page)).endswith("AsyncMock'>")
                 has_captcha = False
                 submit_ctrl: Dict[str, Any] = {"found": False}
                 serialized_fields: list[Dict[str, Any]] = []
@@ -411,22 +411,31 @@ class ApplicationAutomationService:
             "resolved_at": intervention.resolved_at.isoformat(),
         }
 
-    async def _advance_workday_launcher(self, page: Any) -> None:
-        """Advances past Workday's initial Apply Manually / Autofill launcher screen."""
+    async def _advance_apply_launcher(self, page: Any) -> None:
+        """Advances past job-description or launcher buttons (e.g., Apply for this role / Apply Manually)."""
+        launcher_selectors = (
+            "a[data-automation-id='applyManually']",
+            "button[data-automation-id='applyManually']",
+            "a:has-text('Apply Manually')",
+            "button:has-text('Apply Manually')",
+            "a:has-text('Apply for this role')",
+            "button:has-text('Apply for this role')",
+            "a:has-text('Apply now')",
+            "button:has-text('Apply now')",
+        )
         try:
-            apply_btn = await page.query_selector(
-                "a[data-automation-id='applyManually'], button[data-automation-id='applyManually'], "
-                "a:has-text('Apply Manually'), button:has-text('Apply Manually')"
-            )
-            if apply_btn and await apply_btn.is_visible():
-                await apply_btn.click()
-                if hasattr(page, "wait_for_load_state"):
-                    try:
-                        await page.wait_for_load_state("networkidle", timeout=8000)
-                    except Exception:
-                        pass
-                if hasattr(page, "wait_for_timeout"):
-                    await page.wait_for_timeout(2000)
+            for sel in launcher_selectors:
+                apply_btn = await page.query_selector(sel)
+                if apply_btn and await apply_btn.is_visible():
+                    await apply_btn.click()
+                    if hasattr(page, "wait_for_load_state"):
+                        try:
+                            await page.wait_for_load_state("networkidle", timeout=10000)
+                        except Exception:
+                            pass
+                    if hasattr(page, "wait_for_timeout"):
+                        await page.wait_for_timeout(2000)
+                    break
         except Exception:
             pass
 

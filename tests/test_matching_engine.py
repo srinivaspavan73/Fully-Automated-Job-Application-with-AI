@@ -290,3 +290,70 @@ def test_evaluate_and_persist(db_session: Session):
     assert app is not None
     assert app.status == "MATCHED"
     assert app.match_score == res.match_score
+
+
+def test_matching_current_role_counts_year_and_blocks_non_tech_empty_skills():
+    # Profile with current Cognizant AI Developer role (LLM, RAG, Python)
+    ai_payload = dict(SAMPLE_PROFILE_PAYLOAD)
+    ai_payload["work_experience"] = [
+        {
+            "id": "exp-cog",
+            "company": "Cognizant",
+            "title": "AI Developer",
+            "start_date": "2026-01",
+            "end_date": "Present",
+            "is_current": True,
+            "skills": ["Python", "LLM", "RAG", "LangChain"],
+            "bullets": ["Built multi-agent RAG workflows using LLM prompts."],
+        }
+    ]
+    ai_profile = CandidateProfileSchema(**ai_payload)
+    prefs = JobPreferencesSchema(target_roles=["AI Developer", "Software Engineer"], review_threshold=0.60)
+
+    ai_job = JobPosting(
+        id="job-ai-1",
+        title="GenAI & LLM Developer",
+        raw_description="Build RAG and LLM pipelines with Python and LangChain. Requires 1 year experience.",
+        location="Hyderabad, India",
+        job_url="https://acme.com/ai-1",
+        apply_url="https://acme.com/ai-1/apply",
+        canonical_hash="hash_ai_1",
+    )
+    ai_res = MatchingEngine.evaluate_job(ai_job, ai_profile, "cand-ai", prefs)
+    assert ai_res.experience_score == 1.0
+    assert any(s.lower() in ("llm", "rag", "langchain") for s in ai_res.skill_overlap)
+
+    non_tech_job = JobPosting(
+        id="job-wealth-1",
+        title="Wealth Advisory Services",
+        raw_description="Client portfolio reviews and relationship growth in Hyderabad.",
+        location="Hyderabad, India",
+        job_url="https://acme.com/wealth-1",
+        apply_url="https://acme.com/wealth-1/apply",
+        canonical_hash="hash_wealth_1",
+    )
+    wealth_res = MatchingEngine.evaluate_job(non_tech_job, ai_profile, "cand-ai", prefs)
+    assert wealth_res.match_score < 0.60
+    assert wealth_res.recommendation == "REJECTED"
+
+    # Hardware / VLSI verification & turbine controls roles do not false-match as AI/Software
+    vlsi_job = JobPosting(
+        id="job-vlsi-1",
+        title="AI ML Engineer",
+        raw_description="Hands-on hardware verification using SystemVerilog, Verilog, UVM frameworks, Python scripting.",
+        location="Hyderabad, India",
+        job_url="https://acme.com/vlsi-1",
+        apply_url="https://acme.com/vlsi-1/apply",
+        canonical_hash="hash_vlsi_1",
+    )
+    turbine_job = JobPosting(
+        id="job-turb-1",
+        title="Controls Gas Turbine Engineer",
+        raw_description="Design gas turbine control panels in Hyderabad.",
+        location="Hyderabad, India",
+        job_url="https://acme.com/turb-1",
+        apply_url="https://acme.com/turb-1/apply",
+        canonical_hash="hash_turb_1",
+    )
+    assert MatchingEngine.evaluate_job(vlsi_job, ai_profile, "cand-ai", prefs).match_score < 0.60
+    assert MatchingEngine.evaluate_job(turbine_job, ai_profile, "cand-ai", prefs).match_score < 0.60

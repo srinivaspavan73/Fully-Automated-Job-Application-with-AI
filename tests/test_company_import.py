@@ -51,3 +51,22 @@ Stripe,https://stripe.com,https://boards.greenhouse.io/stripe_v2
 
     stripe = db_session.query(Company).filter(Company.domain == "stripe.com").first()
     assert stripe.career_page_url == "https://boards.greenhouse.io/stripe_v2"
+
+
+def test_csv_import_from_domain_and_website_columns(db_session: Session):
+    hyd_style_csv = """ID,Company Name,Domain,Website
+1,Realpage,realpage.com,https://www.realpage.com/careers
+2,DomainOnlyCo,domainonly.example,
+"""
+    summary = CompanyImportService.import_from_csv(db_session, hyd_style_csv)
+    assert summary.total_records == 2
+    assert summary.imported_count == 2
+    assert summary.skipped_count == 0
+
+    rp = db_session.query(Company).filter(Company.domain == "realpage.com").first()
+    assert rp is not None
+    assert rp.career_page_url == "https://www.realpage.com/careers"
+
+    do = db_session.query(Company).filter(Company.domain == "domainonly.example").first()
+    assert do is not None
+    assert do.career_page_url == "https://domainonly.example"

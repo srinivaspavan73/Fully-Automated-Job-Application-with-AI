@@ -40,6 +40,18 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: Optional[str] = Field(default=None, description="Gemini API key")
     OLLAMA_BASE_URL: str = Field(default="http://localhost:11434", description="Local Ollama instance URL")
 
+    # Optional Telegram Job Ingestion
+    TELEGRAM_API_ID: Optional[int] = Field(default=None, description="Telegram API ID from my.telegram.org")
+    TELEGRAM_API_HASH: Optional[str] = Field(default=None, description="Telegram API Hash from my.telegram.org")
+    TELEGRAM_SESSION_PATH: str = Field(
+        default="./storage/credentials/telegram_user.session",
+        description="Local Telethon session file path",
+    )
+    TELEGRAM_GROUPS: str = Field(
+        default="",
+        description="Comma-separated Telegram channel usernames, IDs, or exact titles to scan for jobs",
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

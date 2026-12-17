@@ -26,8 +26,15 @@ class ATSDetector:
         (re.compile(r'jobs\.lever\.co/([^/?#]+)', re.IGNORECASE), "LEVER", "TIER_1_REST_API", 1),
         # Ashby
         (re.compile(r'jobs\.ashbyhq\.com/([^/?#]+)', re.IGNORECASE), "ASHBY", "TIER_1_REST_API", 1),
-        # SmartRecruiters
+        # SmartRecruiters (path OR company subdomain)
         (re.compile(r'jobs\.smartrecruiters\.com/([^/?#]+)', re.IGNORECASE), "SMARTRECRUITERS", "TIER_1_REST_API", 1),
+        (re.compile(r'([a-zA-Z0-9\-]+)\.smartrecruiters\.com', re.IGNORECASE), "SMARTRECRUITERS", "TIER_1_REST_API", 1),
+        # Eightfold AI
+        (re.compile(r'([a-zA-Z0-9\-]+)\.eightfold\.ai', re.IGNORECASE), "EIGHTFOLD", "TIER_1_REST_API", 1),
+        # iCIMS
+        (re.compile(r'([a-zA-Z0-9\-]+)\.icims\.com', re.IGNORECASE), "ICIMS", "TIER_1_REST_API", 1),
+        # Bank of America JobsSearchServlet
+        (re.compile(r'(careers\.bankofamerica\.com)', re.IGNORECASE), "JOBS_SERVLET", "TIER_1_REST_API", 1),
         # Workday
         (re.compile(r'([a-zA-Z0-9\-]+)\.myworkdayjobs\.com', re.IGNORECASE), "WORKDAY", "TIER_1_REST_API", 1),
         # Workable
@@ -99,7 +106,19 @@ class ATSDetector:
             if "ashbyhq.com" in html:
                 return ATSDetectionResult(ats_platform="ASHBY", extraction_tier="TIER_3_HTML", confidence=0.85)
 
-            if "myworkdayjobs" in html or "wday" in html:
+            if "eightfold.ai" in html or "/api/pcsx/" in html or "pcsx-" in html:
+                return ATSDetectionResult(ats_platform="EIGHTFOLD", extraction_tier="TIER_1_REST_API", confidence=0.90)
+
+            if "phapp.ddo" in html or "phenompeople" in html:
+                return ATSDetectionResult(ats_platform="PHENOM", extraction_tier="TIER_1_REST_API", confidence=0.90)
+
+            if "icims.com" in html:
+                return ATSDetectionResult(ats_platform="ICIMS", extraction_tier="TIER_1_REST_API", confidence=0.90)
+
+            if "getalljobs" in html and "bankofamerica" in html:
+                return ATSDetectionResult(ats_platform="JOBS_SERVLET", extraction_tier="TIER_1_REST_API", confidence=0.90)
+
+            if "myworkdayjobs" in html or "wday/cxs" in html:
                 return ATSDetectionResult(ats_platform="WORKDAY", extraction_tier="TIER_4_BROWSER", confidence=0.85)
 
             if "schema.org/jobposting" in html or '"@type": "jobposting"' in html:

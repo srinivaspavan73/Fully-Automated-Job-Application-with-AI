@@ -11,11 +11,11 @@ class JobPreferencesSchema(BaseModel):
         description="Target job titles to match against"
     )
     excluded_roles: List[str] = Field(
-        default_factory=lambda: ["Intern", "Frontend Developer", "Sales", "Recruiter", "Data Entry"],
+        default_factory=lambda: ["Intern", "Frontend Developer", "Sales", "Recruiter", "Data Entry", "Salesforce"],
         description="Explicitly excluded job titles"
     )
     excluded_keywords: List[str] = Field(
-        default_factory=lambda: ["COBOL", "PHP", "WordPress", "Salesforce"],
+        default_factory=lambda: ["COBOL", "PHP", "WordPress"],
         description="Excluded technology or domain keywords"
     )
     preferred_locations: List[str] = Field(
@@ -29,6 +29,10 @@ class JobPreferencesSchema(BaseModel):
     required_country: Optional[str] = Field(
         default=None,
         description="If set, only accept jobs located in this country (e.g., 'India')"
+    )
+    max_experience_years: Optional[int] = Field(
+        default=None,
+        description="If set, reject jobs requiring more than this many minimum years of experience"
     )
     remote_preference: str = Field(
         default="hybrid",

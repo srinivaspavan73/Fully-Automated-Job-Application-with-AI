@@ -67,29 +67,39 @@ class CompanyImportService:
             fn_lower = fn.strip().lower()
             if fn_lower in ["company", "company name", "company_name", "name"]:
                 field_map["name"] = fn
-            elif fn_lower in ["website", "domain", "website url", "company website", "website_url"]:
+            elif fn_lower == "domain":
+                field_map["domain"] = fn
+            elif fn_lower in ["website", "website url", "company website", "website_url"]:
                 field_map["website"] = fn
             elif fn_lower in ["careers", "career page", "careers url", "career_url", "career url", "career_page_url", "url"]:
                 field_map["careers"] = fn
 
-        if "name" not in field_map or "careers" not in field_map:
-            summary.errors.append("CSV must contain at least 'company' (or 'name') and 'careers' (or 'career_url') columns")
+        if "name" not in field_map or not any(k in field_map for k in ("careers", "website", "domain")):
+            summary.errors.append(
+                "CSV must contain 'company'/'name' and at least one of 'careers', 'website', or 'domain' columns"
+            )
             return summary
 
         for row_idx, row in enumerate(reader, start=1):
             summary.total_records += 1
             raw_name = row.get(field_map["name"], "").strip()
+            raw_domain = row.get(field_map.get("domain", ""), "").strip()
             raw_website = row.get(field_map.get("website", ""), "").strip()
-            raw_careers = row.get(field_map["careers"], "").strip()
+            raw_careers = row.get(field_map.get("careers", ""), "").strip()
 
-            if not raw_name or not raw_careers:
+            fallback_target = raw_careers or raw_website or raw_domain
+            if not raw_name or not fallback_target:
                 summary.skipped_count += 1
-                summary.errors.append(f"Row {row_idx}: Missing company name or career URL")
+                summary.errors.append(f"Row {row_idx}: Missing company name or career/website/domain URL")
                 continue
 
-            career_url = cls.normalize_url(raw_careers)
-            website_url = cls.normalize_url(raw_website) if raw_website else career_url
-            domain = cls.extract_domain(website_url if raw_website else career_url)
+            career_url = cls.normalize_url(fallback_target)
+            website_url = cls.normalize_url(raw_website) if raw_website else (
+                cls.normalize_url(raw_domain) if raw_domain else career_url
+            )
+            domain = cls.extract_domain(raw_domain) if raw_domain else cls.extract_domain(
+                website_url if raw_website else career_url
+            )
 
             if not domain:
                 summary.skipped_count += 1

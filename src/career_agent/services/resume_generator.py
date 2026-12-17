@@ -19,7 +19,9 @@ class ResumeGeneratorService:
     TECH_REGEX = re.compile(
         r'\b(?:Python|JavaScript|TypeScript|Java|C\+\+|Go|Rust|SQL|FastAPI|Django|Flask|React|Vue|Angular|'
         r'Docker|Kubernetes|AWS|GCP|Azure|PostgreSQL|MySQL|MongoDB|Redis|Git|Linux|REST|GraphQL|Kafka|'
-        r'Jenkins|CI/CD|Terraform|Ansible|Spark|Hadoop|PyTorch|TensorFlow)\b',
+        r'Jenkins|CI/CD|Terraform|Ansible|Spark|Hadoop|PyTorch|TensorFlow|LLM|LLMs|RAG|NLP|GenAI|'
+        r'Generative\s+AI|LangChain|LangGraph|Copilot|Machine\s+Learning|Deep\s+Learning|Data\s+Science|'
+        r'MLOps|Prompt\s+Engineering|HTML5?|CSS3?|pandas|NumPy|Playwright)\b',
         re.IGNORECASE
     )
 
